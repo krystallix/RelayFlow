@@ -26,6 +26,6 @@
          </frame>
       </frames>
    </metadata>
-   <path id="mainPath2" style="display:inline;stroke:#ffffff;fill:none;stroke-width:2" inkscape:label="mainPath2" d="M 58,33.999999 60,84 v 36 M 60,5e-7 V 35.999998 M 58.75,62.5 H 26.250375 m 31.821115,-5 H 26.250375 m 10,12.499996 c -5.522849,0 -10.000001,-4.477152 -10,-9.999997 0,-5.522844 4.477153,-9.999994 10,-9.999994" sodipodi:nodetypes="ccccccccccsc" />
-   <path id="mainPath1" style="display:none;fill:none;stroke:#ffffff;stroke-width:2" d="M 52.5,62.5 H 20 m 0,-5 H 51.821486 M 45,36 60,84 v 36 M 60,0 V 36 M 30.000375,69.999995 c -5.522849,0 -10.000001,-4.477152 -10,-9.999997 0,-5.522844 4.477153,-9.999994 10,-9.999994" inkscape:label="mainPath1" sodipodi:nodetypes="ccccccccccsc" />
+   <path id="mainPath2" style="display:inline;stroke:#ffffff;fill:none;stroke-width:3" inkscape:label="mainPath2" d="M 58,33.999999 60,84 v 36 M 60,5e-7 V 35.999998 M 58.75,62.5 H 26.250375 m 31.821115,-5 H 26.250375 m 10,12.499996 c -5.522849,0 -10.000001,-4.477152 -10,-9.999997 0,-5.522844 4.477153,-9.999994 10,-9.999994" sodipodi:nodetypes="ccccccccccsc" />
+   <path id="mainPath1" style="display:none;fill:none;stroke:#ffffff;stroke-width:3" d="M 52.5,62.5 H 20 m 0,-5 H 51.821486 M 45,36 60,84 v 36 M 60,0 V 36 M 30.000375,69.999995 c -5.522849,0 -10.000001,-4.477152 -10,-9.999997 0,-5.522844 4.477153,-9.999994 10,-9.999994" inkscape:label="mainPath1" sodipodi:nodetypes="ccccccccccsc" />
 </svg>

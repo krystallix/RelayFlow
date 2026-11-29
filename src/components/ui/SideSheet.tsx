@@ -43,7 +43,7 @@ export const SideSheet: React.FC<SideSheetProps> = ({
       aria-hidden={!isOpen}
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "fixed top-14 bottom-0 z-40 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-[#131620] dark:text-zinc-100",
+        "fixed top-14 bottom-0 md:bottom-9 z-40 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-[#0f0f0f] dark:text-zinc-200",
         side === "right" ? "right-0 border-l" : "left-0 border-r",
         side === "right"
           ? isOpen
@@ -90,18 +90,18 @@ export const SideSheetHeader: React.FC<SideSheetHeaderProps> = ({
 }) => (
   <div
     className={cn(
-      "px-5 py-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between shrink-0",
+      "px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between shrink-0",
       className
     )}
   >
     <div className="flex items-center gap-2.5 min-w-0">
       {icon && (
-        <div className="p-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 dark:bg-white/5 dark:border-white/10 dark:text-zinc-300 shrink-0">
+        <span className="text-zinc-600 dark:text-zinc-400 shrink-0 flex items-center justify-center">
           {icon}
-        </div>
+        </span>
       )}
       <div className="min-w-0">
-        <h2 className="font-semibold text-zinc-900 dark:text-white text-sm tracking-tight truncate">
+        <h2 className="font-semibold text-zinc-900 dark:text-white text-[14px] tracking-tight truncate">
           {title}
         </h2>
         {subtitle && (
@@ -129,7 +129,7 @@ export const SideSheetBody: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    className={cn("flex-1 overflow-y-auto px-5 py-4 space-y-6 text-xs", className)}
+    className={cn("flex-1 overflow-y-auto px-5 py-4 space-y-5 text-xs", className)}
     {...props}
   />
 );
@@ -140,7 +140,7 @@ export const SideSheetFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = (
 }) => (
   <div
     className={cn(
-      "p-4 border-t border-zinc-100 bg-zinc-50 dark:border-white/10 dark:bg-white/[0.02] flex items-center justify-between shrink-0",
+      "px-5 py-3.5 border-t border-zinc-200/80 bg-white dark:border-white/10 dark:bg-[#0a0a0a] flex items-center justify-between shrink-0",
       className
     )}
     {...props}

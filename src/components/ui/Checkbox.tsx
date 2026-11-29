@@ -33,14 +33,14 @@ export const Checkbox: React.FC<CheckboxProps> = ({
     <label
       htmlFor={inputId}
       className={cn(
-        "flex items-start gap-3 p-2.5 -mx-2 rounded-lg transition-colors group select-none",
+        "flex items-start gap-3 py-1.5 px-2 -mx-2 rounded-lg transition-colors group select-none",
         disabled
           ? "opacity-40 cursor-not-allowed"
-          : "hover:bg-zinc-50 dark:hover:bg-white/5 cursor-pointer",
+          : "hover:bg-zinc-50 dark:hover:bg-white/[0.04] cursor-pointer",
         className
       )}
     >
-      <div className="relative flex items-center justify-center mt-0.5">
+      <div className="relative flex items-center justify-center mt-[2px] shrink-0">
         <input
           id={inputId}
           type="checkbox"
@@ -51,9 +51,9 @@ export const Checkbox: React.FC<CheckboxProps> = ({
         />
         <div
           className={cn(
-            "w-4 h-4 rounded border flex items-center justify-center transition-all",
+            "w-[17px] h-[17px] rounded-[5px] border flex items-center justify-center transition-all duration-150",
             checked
-              ? "bg-zinc-900 border-zinc-900 text-white shadow-xs dark:bg-white dark:border-white dark:text-zinc-950"
+              ? "bg-zinc-950 border-zinc-950 text-white dark:bg-white dark:border-white dark:text-zinc-950"
               : "border-zinc-300 bg-white group-hover:border-zinc-400 dark:border-white/20 dark:bg-white/5 dark:group-hover:border-white/40"
           )}
         >
@@ -63,7 +63,14 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       {(label || description) && (
         <div className="flex-1 min-w-0">
           {label && (
-            <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 leading-tight">
+            <div
+              className={cn(
+                "leading-[1.45]",
+                description
+                  ? "text-xs font-medium text-zinc-900 dark:text-zinc-100"
+                  : "text-[12.5px] font-normal text-zinc-700 dark:text-zinc-300"
+              )}
+            >
               {label}
             </div>
           )}

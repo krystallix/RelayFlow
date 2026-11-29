@@ -90,7 +90,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       </div>
 
       {/* Permissions & Security explanation */}
-      <div className="p-3 rounded-xl border text-[11px] leading-relaxed space-y-1.5 bg-slate-100/70 border-slate-200 text-slate-600 dark:bg-[#0b0d13] dark:border-white/5 dark:text-zinc-400">
+      <div className="p-3 rounded-xl border text-[11px] leading-relaxed space-y-1.5 bg-slate-100/70 border-slate-200 text-slate-600 dark:bg-[#0a0a0a] dark:border-white/5 dark:text-zinc-400">
         <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-300">
           <Play className="w-3 h-3 text-blue-400" />
           <span>Interactive Viewer Features:</span>

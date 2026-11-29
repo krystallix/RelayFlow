@@ -122,7 +122,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       style={{ left: adjustedX, top: adjustedY }}
       className={`fixed z-50 min-w-[200px] rounded-xl border p-1 shadow-2xl backdrop-blur-md animate-in fade-in-0 zoom-in-95 duration-100 ${
         isDark
-          ? "bg-[#141824]/95 border-white/10 text-zinc-200 shadow-black/60"
+          ? "bg-[#0f0f0f]/95 border-white/10 text-zinc-200 shadow-black/60"
           : "bg-white/95 border-slate-200 text-slate-800 shadow-slate-300/60"
       }`}
       onMouseDown={(e) => e.stopPropagation()}

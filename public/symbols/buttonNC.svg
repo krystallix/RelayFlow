@@ -26,6 +26,6 @@
          </frame>
       </frames>
    </metadata>
-   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:2" d="m 60,60 h 5 m -12.999999,0 h 5 M 29.999999,49.979161 h -9.999625 v 20.041674 h 9.999625 M 44.000186,59.999998 h 5.000003 m -13.000003,0 h 5 m -13,0 h 5 m -12.999999,0 h 5 M 78,42 H 60 V 0 M 75,36 60,84 v 36" inkscape:label="mainPath1" />
-   <path id="mainPath2" style="display:none;fill:none;stroke:#800000;stroke-width:2" d="m 66.249998,59.999996 h 5 m -12.999999,0 h 5 M 36.249997,49.979157 h -9.999625 v 20.041674 h 9.999625 M 50.250184,59.999994 h 5.000003 m -13.000003,0 h 5 m -13,0 h 5 m -12.999999,0 h 5 M 78,42 H 60 V 0 M 86.999999,40 60,84 v 36" inkscape:label="mainPath2" />
+   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:3" d="m 60,60 h 5 m -12.999999,0 h 5 M 29.999999,49.979161 h -9.999625 v 20.041674 h 9.999625 M 44.000186,59.999998 h 5.000003 m -13.000003,0 h 5 m -13,0 h 5 m -12.999999,0 h 5 M 78,42 H 60 V 0 M 75,36 60,84 v 36" inkscape:label="mainPath1" />
+   <path id="mainPath2" style="display:none;fill:none;stroke:#800000;stroke-width:3" d="m 66.249998,59.999996 h 5 m -12.999999,0 h 5 M 36.249997,49.979157 h -9.999625 v 20.041674 h 9.999625 M 50.250184,59.999994 h 5.000003 m -13.000003,0 h 5 m -13,0 h 5 m -12.999999,0 h 5 M 78,42 H 60 V 0 M 86.999999,40 60,84 v 36" inkscape:label="mainPath2" />
 </svg>

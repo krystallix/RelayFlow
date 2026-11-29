@@ -93,12 +93,12 @@
   </metadata>
   <path
      id="mainPath1"
-     style="fill:#ffffff;stroke:#ffffff;stroke-width:2"
+     style="fill:#ffffff;stroke:#ffffff;stroke-width:3"
      inkscape:label="mainPath1"
      d="M -3.5e-6,59.999999 H 120 M 59.999999,-2e-6 V 120" />
   <path
      id="mainFill1"
-     style="fill:#ffffff;stroke:#ffffff;stroke-width:2"
+     style="fill:#ffffff;stroke:#ffffff;stroke-width:3"
      d="m 67.999999,59.999999 a 8.0000006,7.9999998 0 0 1 -8,8 8.0000006,7.9999998 0 0 1 -8,-8 8.0000006,7.9999998 0 0 1 8,-8 8.0000006,7.9999998 0 0 1 8,8 z"
      inkscape:label="mainFill1" />
 </svg>

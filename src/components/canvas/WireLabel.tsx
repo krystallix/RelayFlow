@@ -26,6 +26,7 @@ export const WireLabel: React.FC<WireLabelProps> = React.memo(({
   const updateWireLabel = useCircuitStore((s) => s.updateWireLabel);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
   const wireNumberSize = useCircuitStore((s) => s.canvasPreferences.wireNumberSize);
+  const wireThickness = useCircuitStore((s) => s.canvasPreferences.wireThickness);
   const highContrastBadges = useCircuitStore((s) => s.canvasPreferences.highContrastBadges);
   const isDark = theme === "dark";
 
@@ -66,39 +67,48 @@ export const WireLabel: React.FC<WireLabelProps> = React.memo(({
     }
   };
 
-  // Badge positioning:
-  // For horizontal segments: place badge right above the wire line (offset Y = -8)
-  // For vertical segments: place badge to the right of the wire line (offset X = +7)
-  const offsetX = orientation === "horizontal" ? 0 : 7;
-  const offsetY = orientation === "horizontal" ? -8 : 0;
-
-  const effectiveFontSize = typeof wireNumberSize === "number" ? wireNumberSize : 9;
+  // Badge positioning strictly OUTSIDE the wire so it never collides with the cable:
+  // - Horizontal wire: bottom-aligned ABOVE the wire with a clear gap
+  // - Vertical wire: left-aligned to the RIGHT of the wire with a clear gap
+  const halfWire = (typeof wireThickness === "number" ? wireThickness : 3) / 2;
+  const effectiveFontSize = typeof wireNumberSize === "number" ? wireNumberSize : 13;
 
   const badgeBg = !highContrastBadges
     ? isDark
-      ? "bg-transparent text-amber-300 border-transparent"
-      : "bg-transparent text-slate-900 border-transparent font-extrabold"
+      ? "bg-[#070707]/80 text-zinc-400 border-transparent"
+      : "bg-white/85 text-zinc-500 border-transparent"
     : isDark
     ? isHot
       ? "bg-amber-950/95 text-amber-300 border-amber-500/80 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
       : isSelected
       ? "bg-zinc-900/95 text-cyan-300 border-cyan-400/80 shadow-[0_0_8px_rgba(6,182,212,0.4)]"
-      : "bg-[#090b10]/95 text-zinc-300 border-white/20 hover:border-amber-400/60 hover:text-amber-300 shadow-xs"
+      : "bg-zinc-900/90 text-zinc-300 border-white/10 hover:border-white/30 hover:text-white"
     : isHot
-    ? "bg-amber-100 text-amber-900 border-amber-500 shadow-xs"
+    ? "bg-amber-50 text-amber-800 border-amber-400 shadow-2xs"
     : isSelected
-    ? "bg-cyan-50 text-cyan-900 border-cyan-500 shadow-xs"
-    : "bg-white text-zinc-800 border-zinc-300 hover:border-amber-500 shadow-xs";
+    ? "bg-cyan-50 text-cyan-800 border-cyan-400 shadow-2xs"
+    : "bg-zinc-100/95 text-zinc-500 border-zinc-200/70 hover:border-zinc-400 hover:text-zinc-900";
+
+  const foX = orientation === "horizontal" ? x - 50 : x + halfWire + 6;
+  const foY = orientation === "horizontal" ? y - halfWire - 26 : y - 12;
+  const foWidth = orientation === "horizontal" ? 100 : 90;
+  const foHeight = orientation === "horizontal" ? 22 : 24;
 
   return (
     <foreignObject
-      x={x + offsetX - 30}
-      y={y + offsetY - 12}
-      width={60}
-      height={24}
+      x={foX}
+      y={foY}
+      width={foWidth}
+      height={foHeight}
       className="overflow-visible pointer-events-auto select-none"
     >
-      <div className="w-full h-full flex items-center justify-center">
+      <div
+        className={`w-full h-full flex ${
+          orientation === "horizontal"
+            ? "items-end justify-center"
+            : "items-center justify-start"
+        }`}
+      >
         {isEditing ? (
           <input
             ref={inputRef}

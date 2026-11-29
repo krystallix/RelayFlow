@@ -14,6 +14,8 @@ import {
   Undo2,
   Redo2,
   MoreVertical,
+  SlidersHorizontal,
+  LayoutGrid,
 } from "lucide-react";
 import { Dropdown, DropdownItem } from "@/components/ui";
 
@@ -44,11 +46,11 @@ const TooltipButton: React.FC<TooltipButtonProps> = ({
 
   const colorClasses = active
     ? isDark
-      ? "bg-white/20 text-white shadow-xs"
-      : "bg-slate-200/90 text-slate-900 shadow-xs"
+      ? "bg-white/15 text-white"
+      : "bg-zinc-100 text-zinc-900"
     : isDark
     ? "text-zinc-400 hover:text-zinc-100 hover:bg-white/10"
-    : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70";
+    : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100/80";
 
   return (
     <div
@@ -70,7 +72,7 @@ const TooltipButton: React.FC<TooltipButtonProps> = ({
         <div
           className={`absolute top-full mt-2.5 pointer-events-none z-50 whitespace-nowrap px-2.5 py-1 text-[11px] font-sans font-medium rounded-lg shadow-2xl border animate-in fade-in zoom-in-95 duration-100 flex items-center gap-1.5 ${
             isDark
-              ? "bg-[#161922] text-zinc-200 border-white/15 shadow-black/80"
+              ? "bg-[#121212] text-zinc-200 border-white/15 shadow-black/80"
               : "bg-slate-900 text-slate-100 border-slate-800 shadow-slate-900/30"
           }`}
         >
@@ -110,6 +112,10 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
     redo,
     undoStack,
     redoStack,
+    isPreferencesOpen,
+    setIsPreferencesOpen,
+    isControlPanelOpen,
+    toggleControlPanel,
   } = useCircuitStore();
 
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
@@ -123,20 +129,20 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
   };
 
   return (
-    <div className="absolute top-4 left-4 z-30 pointer-events-none select-none">
+    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none select-none max-w-[calc(100%-1.5rem)]">
       {/* Floating Island / Capsule Container */}
       <div
-        className={`inline-flex pointer-events-auto items-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-2xl border shadow-2xl backdrop-blur-md transition-all duration-200 ${
+        className={`inline-flex pointer-events-auto items-center gap-1 sm:gap-1 px-1.5 py-1 rounded-xl border backdrop-blur-md transition-all duration-200 ${
           isDark
-            ? "bg-[#11141c]/80 border-white/15 text-zinc-300 shadow-black/60"
-            : "bg-white/85 border-slate-200/90 text-slate-700 shadow-slate-900/15"
+            ? "bg-[#0f0f0f]/95 border-white/10 text-zinc-300 shadow-[0_6px_20px_rgba(0,0,0,0.45)]"
+            : "bg-white/98 border-zinc-200/85 text-zinc-700 shadow-[0_4px_16px_rgba(9,9,11,0.06)]"
         }`}
       >
         {/* Simulation: Primary Pill Button */}
         {isSimulating ? (
           <button
             onClick={stopSimulation}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border shadow-xs ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all border shadow-xs ${
               isDark
                 ? "bg-red-600/90 hover:bg-red-500 text-white border-red-500 shadow-red-950/40"
                 : "bg-red-600 hover:bg-red-700 text-white border-red-600 shadow-red-600/20"
@@ -149,7 +155,7 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
         ) : (
           <button
             onClick={startSimulation}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-xs ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all shadow-xs ${
               isDark
                 ? "bg-white hover:bg-zinc-200 text-black shadow-sm"
                 : "bg-slate-900 hover:bg-slate-800 text-white shadow-sm"
@@ -247,6 +253,30 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
               <GitCommit className="w-4 h-4" />
             </TooltipButton>
           )}
+
+          <div
+            className={`h-4 w-[1px] mx-0.5 ${
+              isDark ? "bg-white/10" : "bg-zinc-200"
+            }`}
+          />
+
+          <TooltipButton
+            onClick={() => setIsPreferencesOpen(!isPreferencesOpen)}
+            tooltip={locale === "id" ? "Preferensi Tampilan" : "View Preferences"}
+            active={isPreferencesOpen}
+            isDark={isDark}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </TooltipButton>
+
+          <TooltipButton
+            onClick={toggleControlPanel}
+            tooltip={locale === "id" ? "Panel Kontrol Langsung" : "Live Control Panel"}
+            active={isControlPanelOpen}
+            isDark={isDark}
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </TooltipButton>
         </div>
 
         {/* Mobile Overflow Menu (3-dot button collapsing secondary tools) */}
@@ -309,6 +339,16 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
                 {t.renumberTooltip}
               </DropdownItem>
             )}
+            <DropdownItem
+              icon={<LayoutGrid className="w-4 h-4" />}
+              checked={isControlPanelOpen}
+              onClick={() => {
+                toggleControlPanel();
+                setMobileMoreOpen(false);
+              }}
+            >
+              {locale === "id" ? "Panel Kontrol Langsung" : "Live Control Panel"}
+            </DropdownItem>
           </Dropdown>
         </div>
       </div>

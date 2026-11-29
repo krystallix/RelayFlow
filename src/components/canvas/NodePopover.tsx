@@ -6,15 +6,15 @@ import {
   RotateCcw,
   FlipHorizontal2,
   FlipVertical2,
-  Copy,
-  ClipboardPaste,
+  CopyPlus,
   Trash2,
   Check,
   Sparkles,
   Tag as TagIcon,
   Pencil,
   Clock,
-  X,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { CircuitNode } from "@/engine/types";
 import catalogData from "@/constants/components-catalog.json";
@@ -26,7 +26,6 @@ const catalog = catalogData as Record<string, any>;
 interface NodePopoverProps {
   node: CircuitNode;
   isDark: boolean;
-  canPaste: boolean;
   placement?: "top" | "bottom";
   isEditing?: boolean;
   onEditingChange?: (isEditing: boolean) => void;
@@ -34,27 +33,24 @@ interface NodePopoverProps {
   onRotateLeft: () => void;
   onFlipHorizontal?: () => void;
   onFlipVertical?: () => void;
-  onCopy: () => void;
-  onPaste: () => void;
+  onDuplicate: () => void;
+  onToggleLock?: () => void;
   onDelete: () => void;
 }
 
 export const NodePopover: React.FC<NodePopoverProps> = ({
   node,
   isDark,
-  canPaste,
-  placement = "top",
   isEditing: externalIsEditing,
   onEditingChange,
   onRotateRight,
   onRotateLeft,
   onFlipHorizontal,
   onFlipVertical,
-  onCopy,
-  onPaste,
+  onDuplicate,
+  onToggleLock,
   onDelete,
 }) => {
-  const [copied, setCopied] = useState(false);
   const [internalIsEditing, setInternalIsEditing] = useState(false);
   const isEditing = externalIsEditing !== undefined ? externalIsEditing : internalIsEditing;
 
@@ -104,17 +100,9 @@ export const NodePopover: React.FC<NodePopoverProps> = ({
     }
   }, [isEditing]);
 
-  const handleCopy = (e: React.MouseEvent) => {
+  const handleDuplicate = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onCopy();
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
-  };
-
-  const handlePaste = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!canPaste) return;
-    onPaste();
+    onDuplicate();
   };
 
   const handleCancelEdit = () => {
@@ -139,82 +127,43 @@ export const NodePopover: React.FC<NodePopoverProps> = ({
     setIsEditing(false);
   };
 
+  const isLocked = Boolean(node.locked);
+
   return (
     <div
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className={`relative flex flex-col gap-1.5 p-1.5 rounded-2xl shadow-2xl backdrop-blur-md border select-none transition-all duration-150 animate-in fade-in zoom-in-95 ${
+      className={`relative flex flex-col gap-1.5 p-1 rounded-xl shadow-lg backdrop-blur-md border select-none transition-all duration-150 animate-in fade-in zoom-in-95 ${
         isDark
-          ? "bg-[#0d111a]/95 border-white/15 text-zinc-300 shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
-          : "bg-white/95 border-slate-200 text-slate-700 shadow-xl shadow-slate-300/60"
+          ? "bg-[#111111]/95 border-white/15 text-zinc-300 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
+          : "bg-white/98 border-zinc-200/90 text-zinc-600 shadow-[0_6px_20px_rgba(9,9,11,0.08)]"
       }`}
     >
-      {/* Main Action Bar */}
-      <div className="flex items-center gap-1">
-        {/* 1. Component Icon & Label (Clickable to Edit Tag) */}
+      {/* Main Compact Action Dock */}
+      <div className="flex items-center gap-0.5">
+        {/* 1. Edit Tag / Comment Trigger */}
         <button
           type="button"
           onClick={() => setIsEditing(!isEditing)}
-          className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-mono font-medium max-w-[150px] truncate cursor-pointer transition-colors ${
-            isDark
-              ? "bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10"
-              : "bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200"
+          className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-mono font-medium max-w-[130px] truncate cursor-pointer transition-colors ${
+            isEditing
+              ? isDark
+                ? "bg-white/15 text-white"
+                : "bg-zinc-100 text-zinc-900"
+              : isDark
+              ? "text-zinc-300 hover:text-white hover:bg-white/10"
+              : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100"
           }`}
-          title="Click to edit Tag / Comment"
+          title="Edit Tag / Comment"
         >
-          <div className="w-4 h-4 flex items-center justify-center shrink-0">
-            {node.componentId === "panelLamp" ? (
-              <div
-                className={`w-3.5 h-3.5 rounded-full border border-black/40 shadow-xs ${
-                  node.lampColor === "red"
-                    ? "bg-red-500"
-                    : node.lampColor === "yellow"
-                    ? "bg-amber-400"
-                    : node.lampColor === "blue"
-                    ? "bg-blue-500"
-                    : node.lampColor === "white"
-                    ? "bg-white"
-                    : "bg-emerald-500"
-                }`}
-              />
-            ) : node.componentId === "panelButtonMomentary" || node.componentId === "panelButtonLatching" ? (
-              <div
-                className={`w-3.5 h-3.5 rounded-full border border-black/40 flex items-center justify-center shadow-xs ${
-                  (node.buttonColor || (node.componentId === "panelButtonMomentary" ? "green" : "black")) === "red"
-                    ? "bg-red-500"
-                    : (node.buttonColor || (node.componentId === "panelButtonMomentary" ? "green" : "black")) === "yellow"
-                    ? "bg-amber-400"
-                    : (node.buttonColor || (node.componentId === "panelButtonMomentary" ? "green" : "black")) === "blue"
-                    ? "bg-blue-500"
-                    : (node.buttonColor || (node.componentId === "panelButtonMomentary" ? "green" : "black")) === "white"
-                    ? "bg-white"
-                    : (node.buttonColor || (node.componentId === "panelButtonMomentary" ? "green" : "black")) === "black"
-                    ? "bg-zinc-900"
-                    : "bg-emerald-500"
-                }`}
-              >
-                <div className="w-1.5 h-1.5 rounded-full bg-white/70" />
-              </div>
-            ) : comp?.svgPath ? (
-              <img
-                src={comp.svgPath}
-                alt={node.name}
-                className={`w-4 h-4 object-contain pointer-events-none ${
-                  isDark ? "" : "filter invert"
-                }`}
-              />
-            ) : (
-              <Sparkles className="w-3.5 h-3.5 text-zinc-400" />
-            )}
-          </div>
-          <span className="font-semibold text-[11px] truncate">
-            {node.tag || comp?.name || "Symbol"}
+          <Pencil className="w-3.5 h-3.5 opacity-75 shrink-0" />
+          <span className="font-medium text-[11px] truncate">
+            {node.tag || comp?.name || "Edit"}
           </span>
-          <Pencil className="w-3 h-3 opacity-60 ml-0.5 shrink-0" />
         </button>
 
-        <div className={`w-[1px] h-4 mx-0.5 ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
+        <div className={`w-[1px] h-4 mx-0.5 ${isDark ? "bg-white/10" : "bg-zinc-200"}`} />
 
         {/* 1.5 Quick Color Picker for Panel Pilot Lamp (positioned left of Rotate buttons) */}
         {isPanelLamp && (
@@ -299,63 +248,72 @@ export const NodePopover: React.FC<NodePopoverProps> = ({
         {/* 2. Rotate Right */}
         <button
           type="button"
+          disabled={isLocked}
           onClick={(e) => {
             e.stopPropagation();
-            onRotateRight();
+            if (!isLocked) onRotateRight();
           }}
           onMouseDown={(e) => e.stopPropagation()}
-          className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-            isDark
-              ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200"
+          className={`p-1.5 rounded-lg text-xs transition-colors ${
+            isLocked
+              ? "opacity-30 cursor-not-allowed text-zinc-400"
+              : isDark
+              ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15 cursor-pointer"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 active:bg-zinc-200 cursor-pointer"
           }`}
-          title="Rotate Right 90° (CW)"
+          title={isLocked ? "Locked" : "Rotate Right 90° (CW)"}
           aria-label="Rotate Right"
         >
-          <RotateCw className="w-4 h-4" />
+          <RotateCw className="w-3.5 h-3.5" />
         </button>
 
         {/* 3. Rotate Left */}
         <button
           type="button"
+          disabled={isLocked}
           onClick={(e) => {
             e.stopPropagation();
-            onRotateLeft();
+            if (!isLocked) onRotateLeft();
           }}
           onMouseDown={(e) => e.stopPropagation()}
-          className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-            isDark
-              ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200"
+          className={`p-1.5 rounded-lg text-xs transition-colors ${
+            isLocked
+              ? "opacity-30 cursor-not-allowed text-zinc-400"
+              : isDark
+              ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15 cursor-pointer"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 active:bg-zinc-200 cursor-pointer"
           }`}
-          title="Rotate Left 90° (CCW)"
+          title={isLocked ? "Locked" : "Rotate Left 90° (CCW)"}
           aria-label="Rotate Left"
         >
-          <RotateCcw className="w-4 h-4" />
+          <RotateCcw className="w-3.5 h-3.5" />
         </button>
 
         {/* 3.5 Flip Horizontal */}
         {onFlipHorizontal && (
           <button
             type="button"
+            disabled={isLocked}
             onClick={(e) => {
               e.stopPropagation();
-              onFlipHorizontal();
+              if (!isLocked) onFlipHorizontal();
             }}
             onMouseDown={(e) => e.stopPropagation()}
-            className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-              node.flipX
+            className={`p-1.5 rounded-lg text-xs transition-colors ${
+              isLocked
+                ? "opacity-30 cursor-not-allowed text-zinc-400"
+                : node.flipX
                 ? isDark
-                  ? "bg-white/15 text-white"
-                  : "bg-slate-200 text-slate-900"
+                  ? "bg-white/15 text-white cursor-pointer"
+                  : "bg-zinc-100 text-zinc-900 cursor-pointer"
                 : isDark
-                ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200"
+                ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15 cursor-pointer"
+                : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 active:bg-zinc-200 cursor-pointer"
             }`}
-            title="Flip Horizontal"
+            title={isLocked ? "Locked" : "Flip Horizontal"}
             aria-label="Flip Horizontal"
           >
-            <FlipHorizontal2 className="w-4 h-4" />
+            <FlipHorizontal2 className="w-3.5 h-3.5" />
           </button>
         )}
 
@@ -363,87 +321,95 @@ export const NodePopover: React.FC<NodePopoverProps> = ({
         {onFlipVertical && (
           <button
             type="button"
+            disabled={isLocked}
             onClick={(e) => {
               e.stopPropagation();
-              onFlipVertical();
+              if (!isLocked) onFlipVertical();
             }}
             onMouseDown={(e) => e.stopPropagation()}
-            className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-              node.flipY
+            className={`p-1.5 rounded-lg text-xs transition-colors ${
+              isLocked
+                ? "opacity-30 cursor-not-allowed text-zinc-400"
+                : node.flipY
                 ? isDark
-                  ? "bg-white/15 text-white"
-                  : "bg-slate-200 text-slate-900"
+                  ? "bg-white/15 text-white cursor-pointer"
+                  : "bg-zinc-100 text-zinc-900 cursor-pointer"
                 : isDark
-                ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200"
+                ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15 cursor-pointer"
+                : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 active:bg-zinc-200 cursor-pointer"
             }`}
-            title="Flip Vertical"
+            title={isLocked ? "Locked" : "Flip Vertical"}
             aria-label="Flip Vertical"
           >
-            <FlipVertical2 className="w-4 h-4" />
+            <FlipVertical2 className="w-3.5 h-3.5" />
           </button>
         )}
 
-        <div className={`w-[1px] h-4 mx-0.5 ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
+        <div className={`w-[1px] h-4 mx-0.5 ${isDark ? "bg-white/10" : "bg-zinc-200"}`} />
 
-        {/* 4. Copy */}
+        {/* 4. Duplicate */}
         <button
           type="button"
-          onClick={handleCopy}
+          onClick={handleDuplicate}
           onMouseDown={(e) => e.stopPropagation()}
           className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
             isDark
               ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 active:bg-zinc-200"
           }`}
-          title={`Copy (${modKey}+C)`}
-          aria-label="Copy"
+          title={`Duplicate (${modKey}+D)`}
+          aria-label="Duplicate"
         >
-          {copied ? (
-            <Check className="w-4 h-4 text-zinc-100" />
-          ) : (
-            <Copy className="w-4 h-4" />
-          )}
+          <CopyPlus className="w-3.5 h-3.5" />
         </button>
 
-        {/* 5. Paste */}
-        <button
-          type="button"
-          disabled={!canPaste}
-          onClick={handlePaste}
-          onMouseDown={(e) => e.stopPropagation()}
-          className={`p-1.5 rounded-lg text-xs transition-colors ${
-            !canPaste
-              ? "opacity-35 cursor-not-allowed text-zinc-500"
-              : isDark
-              ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15 cursor-pointer"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200 cursor-pointer"
-          }`}
-          title={canPaste ? `Paste (${modKey}+V)` : "Paste (Clipboard kosong)"}
-          aria-label="Paste"
-        >
-          <ClipboardPaste className="w-4 h-4" />
-        </button>
+        {/* 5.5 Lock / Unlock Node Position */}
+        {onToggleLock && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleLock();
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+            className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+              isLocked
+                ? isDark
+                  ? "bg-white text-zinc-950 hover:bg-zinc-200"
+                  : "bg-zinc-900 text-white hover:bg-zinc-800"
+                : isDark
+                ? "text-zinc-300 hover:text-white hover:bg-white/10 active:bg-white/15"
+                : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 active:bg-zinc-200"
+            }`}
+            title={isLocked ? "Unlock Node Position" : "Lock Node Position"}
+            aria-label={isLocked ? "Unlock Node" : "Lock Node"}
+          >
+            {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+          </button>
+        )}
 
-        <div className={`w-[1px] h-4 mx-0.5 ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
+        <div className={`w-[1px] h-4 mx-0.5 ${isDark ? "bg-white/10" : "bg-zinc-200"}`} />
 
         {/* 6. Delete */}
         <button
           type="button"
+          disabled={isLocked}
           onClick={(e) => {
             e.stopPropagation();
-            onDelete();
+            if (!isLocked) onDelete();
           }}
           onMouseDown={(e) => e.stopPropagation()}
-          className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-            isDark
-              ? "text-zinc-400 hover:text-white hover:bg-white/10 active:bg-white/15"
-              : "text-slate-500 hover:text-slate-900 hover:bg-slate-200 active:bg-slate-300"
+          className={`p-1.5 rounded-lg text-xs transition-colors ${
+            isLocked
+              ? "opacity-30 cursor-not-allowed text-zinc-400"
+              : isDark
+              ? "text-zinc-400 hover:text-red-400 hover:bg-red-500/10 cursor-pointer"
+              : "text-zinc-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
           }`}
-          title="Delete (Del)"
+          title={isLocked ? "Locked — unlock to delete" : "Delete (Del)"}
           aria-label="Delete"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -614,19 +580,6 @@ export const NodePopover: React.FC<NodePopoverProps> = ({
           </div>
         </form>
       )}
-
-      {/* Caret Pointer */}
-      <div
-        className={`absolute left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 border ${
-          placement === "bottom"
-            ? `-top-1 border-b-0 border-r-0 ${
-                isDark ? "bg-[#0d111a] border-white/15" : "bg-white border-slate-200"
-              }`
-            : `-bottom-1 border-t-0 border-l-0 ${
-                isDark ? "bg-[#0d111a] border-white/15" : "bg-white border-slate-200"
-              }`
-        }`}
-      />
     </div>
   );
 };

@@ -63,29 +63,30 @@ export const SymbolRenderer: React.FC<SymbolRendererProps> = React.memo(({
   const hasText = Boolean(TEXT_CENTERS[componentId]);
   const isOverload = componentId.toLowerCase().startsWith("overload");
   const needsInline = hasText || isOverload;
-  const [svgContent, setSvgContent] = useState<string | null>(() => svgCache.get(svgPath) || null);
+  const versionedSvgPath = `${svgPath}?v=3`;
+  const [svgContent, setSvgContent] = useState<string | null>(() => svgCache.get(versionedSvgPath) || null);
 
   useEffect(() => {
     if (!needsInline) return;
-    if (svgCache.has(svgPath)) {
-      setSvgContent(svgCache.get(svgPath)!);
+    if (svgCache.has(versionedSvgPath)) {
+      setSvgContent(svgCache.get(versionedSvgPath)!);
       return;
     }
 
-    let promise = fetchPromises.get(svgPath);
+    let promise = fetchPromises.get(versionedSvgPath);
     if (!promise) {
-      promise = fetch(svgPath)
+      promise = fetch(versionedSvgPath)
         .then((res) => res.text())
         .then((text) => {
-          svgCache.set(svgPath, text);
-          fetchPromises.delete(svgPath);
+          svgCache.set(versionedSvgPath, text);
+          fetchPromises.delete(versionedSvgPath);
           return text;
         });
-      fetchPromises.set(svgPath, promise);
+      fetchPromises.set(versionedSvgPath, promise);
     }
 
     promise.then((text) => setSvgContent(text));
-  }, [svgPath, needsInline]);
+  }, [versionedSvgPath, needsInline]);
 
   const filterClass = isOverload
     ? ""
@@ -100,7 +101,7 @@ export const SymbolRenderer: React.FC<SymbolRendererProps> = React.memo(({
   if (!needsInline || !svgContent) {
     return (
       <img
-        src={svgPath}
+        src={versionedSvgPath}
         alt={name}
         className={`w-full h-full object-contain pointer-events-none select-none transition-opacity duration-150 ${filterClass}`}
       />
@@ -116,9 +117,9 @@ export const SymbolRenderer: React.FC<SymbolRendererProps> = React.memo(({
     if (!isDark) {
       // In light mode, turn white strokes into dark slate CAD strokes, preserving vivid red fill
       cleanSvg = cleanSvg
-        .replace(/stroke:#ffffff/g, "stroke:#0f172a")
-        .replace(/stroke="#ffffff"/g, 'stroke="#0f172a"')
-        .replace(/stroke:#f9f9f9/g, "stroke:#0f172a");
+        .replace(/stroke:#ffffff/g, "stroke:#0f0f0f")
+        .replace(/stroke="#ffffff"/g, 'stroke="#0f0f0f"')
+        .replace(/stroke:#f9f9f9/g, "stroke:#0f0f0f");
     }
 
     return (

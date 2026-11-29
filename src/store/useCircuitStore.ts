@@ -9,6 +9,7 @@ import { WireNetResolver } from "../engine/router/WireNetResolver";
 import { ManhattanRouter } from "../engine/router/ManhattanRouter";
 import { UserPreferencesService } from "@/lib/userPreferencesService";
 import { useAuthStore } from "./useAuthStore";
+import { getDefaultComponentRotation } from "@/utils/componentDefaults";
 
 const catalog = catalogData as Record<string, any>;
 
@@ -19,10 +20,10 @@ const LOCAL_STORAGE_PREFERENCES_KEY = "relayflow_canvas_preferences";
 
 export interface CanvasPreferences {
   // Label & Typography (in px)
-  wireNumberSize: number; // default: 9 (range: 7 - 16)
-  componentTagSize: number; // default: 12 (range: 8 - 22)
-  commentTextSize: number; // default: 10 (range: 8 - 18)
-  wireThickness: number; // default: 2 (range: 1 - 5)
+  wireNumberSize: number; // default: 13 (range: 7 - 16)
+  componentTagSize: number; // default: 13 (range: 8 - 22)
+  commentTextSize: number; // default: 13 (range: 8 - 18)
+  wireThickness: number; // default: 3 (range: 3 - 6)
   showCommentText: boolean;
   highContrastBadges: boolean;
 
@@ -38,12 +39,12 @@ export interface CanvasPreferences {
 }
 
 export const DEFAULT_CANVAS_PREFERENCES: CanvasPreferences = {
-  wireNumberSize: 9,
-  componentTagSize: 12,
-  commentTextSize: 10,
-  wireThickness: 2,
+  wireNumberSize: 13,
+  componentTagSize: 13,
+  commentTextSize: 13,
+  wireThickness: 3,
   showCommentText: true,
-  highContrastBadges: true,
+  highContrastBadges: false,
   showTerminalPinsAlways: false,
   highlightCrossings: true,
   blueNeutralWires: true,
@@ -57,12 +58,12 @@ function syncDocumentTheme(theme: "dark" | "light") {
   if (theme === "dark") {
     document.documentElement.classList.add("dark");
     document.documentElement.classList.remove("light");
-    document.documentElement.style.backgroundColor = "#090b10";
+    document.documentElement.style.backgroundColor = "#070707";
     document.documentElement.style.colorScheme = "dark";
   } else {
     document.documentElement.classList.remove("dark");
     document.documentElement.classList.add("light");
-    document.documentElement.style.backgroundColor = "#f8fafc";
+    document.documentElement.style.backgroundColor = "#f4f4f4";
     document.documentElement.style.colorScheme = "light";
   }
 }
@@ -201,7 +202,7 @@ function syncSheetsWithActive(
 
 interface CircuitStoreState {
   projectTitle: string;
-  fileFormat: "rflow" | "smrl";
+  fileFormat: "rflow";
   nodes: CircuitNode[];
   wires: CircuitWire[];
   sheets: CircuitSheet[];
@@ -247,6 +248,7 @@ interface CircuitStoreState {
   isReadOnlyViewer: boolean;
   isHardwareSheetOpen: boolean;
   isPreferencesOpen: boolean;
+  isControlPanelOpen: boolean;
   canvasPreferences: CanvasPreferences;
 
   // Actions
@@ -259,6 +261,8 @@ interface CircuitStoreState {
   toggleHardwareSheet: () => void;
   setIsPreferencesOpen: (open: boolean) => void;
   togglePreferences: () => void;
+  setIsControlPanelOpen: (open: boolean) => void;
+  toggleControlPanel: () => void;
   updateCanvasPreferences: (patch: Partial<CanvasPreferences>) => void;
   resetCanvasPreferences: () => void;
   setProjectTitle: (title: string) => void;
@@ -272,7 +276,7 @@ interface CircuitStoreState {
   toggleMajorGrid: () => void;
   togglePageView: () => void;
   setPageViewEnabled: (enabled: boolean) => void;
-  loadProject: (project: RelayFlowProject, format?: "rflow" | "smrl") => void;
+  loadProject: (project: RelayFlowProject, format?: "rflow") => void;
   resetCanvas: () => void;
   autoLayout: () => void;
 
@@ -301,6 +305,7 @@ interface CircuitStoreState {
       valueTimeOff?: number;
       lampColor?: "red" | "green" | "yellow" | "blue" | "white";
       buttonColor?: "red" | "green" | "yellow" | "blue" | "white" | "black";
+      locked?: boolean;
     },
     commitToHistory?: boolean
   ) => void;
@@ -390,6 +395,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     isReadOnlyViewer: false,
     isHardwareSheetOpen: false,
     isPreferencesOpen: false,
+    isControlPanelOpen: false,
     canvasPreferences: DEFAULT_CANVAS_PREFERENCES,
 
     setCloudProjectId: (id) => {
@@ -438,9 +444,16 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           ...(next ? { isHardwareSheetOpen: false } : {}),
         };
       }),
+    setIsControlPanelOpen: (open) => set({ isControlPanelOpen: open }),
+    toggleControlPanel: () =>
+      set((state) => ({ isControlPanelOpen: !state.isControlPanelOpen })),
     updateCanvasPreferences: (patch) => {
       set((state) => {
-        const next = { ...state.canvasPreferences, ...patch };
+        const sanitizedPatch =
+          typeof patch.wireThickness === "number"
+            ? { ...patch, wireThickness: Math.max(3, patch.wireThickness) }
+            : patch;
+        const next = { ...state.canvasPreferences, ...sanitizedPatch };
         try {
           localStorage.setItem(LOCAL_STORAGE_PREFERENCES_KEY, JSON.stringify(next));
         } catch (e) {}
@@ -543,7 +556,12 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         // Sanitize numbers in case legacy string values existed in localStorage
         const wireNumberSize = typeof savedPreferences.wireNumberSize === "number" ? savedPreferences.wireNumberSize : DEFAULT_CANVAS_PREFERENCES.wireNumberSize;
         const componentTagSize = typeof savedPreferences.componentTagSize === "number" ? savedPreferences.componentTagSize : DEFAULT_CANVAS_PREFERENCES.componentTagSize;
-        const wireThickness = typeof savedPreferences.wireThickness === "number" ? savedPreferences.wireThickness : DEFAULT_CANVAS_PREFERENCES.wireThickness;
+        const wireThickness = Math.max(
+          3,
+          typeof savedPreferences.wireThickness === "number"
+            ? savedPreferences.wireThickness
+            : DEFAULT_CANVAS_PREFERENCES.wireThickness
+        );
         const showGrid = typeof savedPreferences.showGrid === "boolean" ? savedPreferences.showGrid : DEFAULT_CANVAS_PREFERENCES.showGrid;
         const showMajorGrid = typeof savedPreferences.showMajorGrid === "boolean" ? savedPreferences.showMajorGrid : DEFAULT_CANVAS_PREFERENCES.showMajorGrid;
         const showSubGrid = typeof savedPreferences.showSubGrid === "boolean" ? savedPreferences.showSubGrid : DEFAULT_CANVAS_PREFERENCES.showSubGrid;
@@ -1238,7 +1256,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           tag: nodeTag,
           comment: null,
           position: { x: snappedX, y: snappedY },
-          rotation: 0,
+          rotation: getDefaultComponentRotation(componentId, comp?.category),
           frameIndex: 0,
           tagVisibility: true,
           lampColor: componentId === "panelLamp" ? "green" : undefined,
@@ -1277,6 +1295,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
             valueTimeOff: data.valueTimeOff !== undefined ? data.valueTimeOff : n.valueTimeOff,
             lampColor: data.lampColor !== undefined ? data.lampColor : n.lampColor,
             buttonColor: data.buttonColor !== undefined ? data.buttonColor : n.buttonColor,
+            locked: data.locked !== undefined ? data.locked : n.locked,
           };
         });
         return { nodes: updatedNodes, ...history };
@@ -1286,10 +1305,12 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     moveSelectedNodes: (delta) => {
       set((state) => {
         if (state.selectedNodeIds.size === 0) return {};
+        const hasMovable = state.nodes.some((n) => state.selectedNodeIds.has(n.id) && !n.locked);
+        if (!hasMovable) return {};
         const history = pushHistory(state);
 
         const updatedNodes = state.nodes.map((n) => {
-          if (!state.selectedNodeIds.has(n.id)) return n;
+          if (!state.selectedNodeIds.has(n.id) || n.locked) return n;
           return {
             ...n,
             position: {
@@ -1309,6 +1330,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         const updateMap = new Map(updates.map((u) => [u.id, u.position]));
         let hasChanged = false;
         const updatedNodes = state.nodes.map((n) => {
+          if (n.locked) return n;
           const newPos = updateMap.get(n.id);
           if (!newPos) return n;
           const targetX = Math.round(newPos.x / 30) * 30;
@@ -1362,15 +1384,16 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
       if (get().isReadOnlyViewer) return;
       set((state) => {
         if (state.selectedNodeIds.size === 0) return {};
+        const selectedNodes = state.nodes.filter((n) => state.selectedNodeIds.has(n.id) && !n.locked);
+        if (selectedNodes.length === 0) return {};
         const history = pushHistory(state);
         const delta = direction === "ccw" ? 3 : 1;
 
-        const selectedNodes = state.nodes.filter((n) => state.selectedNodeIds.has(n.id));
-
         if (selectedNodes.length === 1) {
+          const targetId = selectedNodes[0].id;
           // Single node: rotate in place
           const updatedNodes = state.nodes.map((n) => {
-            if (!state.selectedNodeIds.has(n.id)) return n;
+            if (n.id !== targetId) return n;
             const nextRot = ((n.rotation + delta) % 4) as Rotation;
             return { ...n, rotation: nextRot };
           });
@@ -1386,8 +1409,9 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         const centerX = Math.round((minX + maxX) / 2 / 30) * 30;
         const centerY = Math.round((minY + maxY) / 2 / 30) * 30;
 
+        const unlockedIds = new Set(selectedNodes.map((n) => n.id));
         const updatedNodes = state.nodes.map((n) => {
-          if (!state.selectedNodeIds.has(n.id)) return n;
+          if (!unlockedIds.has(n.id)) return n;
           const nextRot = ((n.rotation + delta) % 4) as Rotation;
 
           // Rotate position vector around (centerX, centerY)
@@ -1424,6 +1448,8 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     rotateNode: (nodeId, direction = "cw") => {
       if (get().isReadOnlyViewer) return;
       set((state) => {
+        const target = state.nodes.find((n) => n.id === nodeId);
+        if (!target || target.locked) return {};
         const history = pushHistory(state);
         const delta = direction === "ccw" ? 3 : 1;
 
@@ -1441,9 +1467,11 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
       if (get().isReadOnlyViewer) return;
       set((state) => {
         if (state.selectedNodeIds.size === 0) return {};
+        const hasUnlocked = state.nodes.some((n) => state.selectedNodeIds.has(n.id) && !n.locked);
+        if (!hasUnlocked) return {};
         const history = pushHistory(state);
         const updatedNodes = state.nodes.map((n) => {
-          if (!state.selectedNodeIds.has(n.id)) return n;
+          if (!state.selectedNodeIds.has(n.id) || n.locked) return n;
           return axis === "x"
             ? { ...n, flipX: !n.flipX }
             : { ...n, flipY: !n.flipY };
@@ -1455,6 +1483,8 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     flipNode: (nodeId, axis) => {
       if (get().isReadOnlyViewer) return;
       set((state) => {
+        const target = state.nodes.find((n) => n.id === nodeId);
+        if (!target || target.locked) return {};
         const history = pushHistory(state);
         const updatedNodes = state.nodes.map((n) => {
           if (n.id !== nodeId) return n;
@@ -1470,11 +1500,17 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
       if (get().isReadOnlyViewer) return;
       set((state) => {
         if (state.selectedNodeIds.size === 0 && state.selectedWireIds.size === 0) return {};
+        const deletableNodeIds = new Set(
+          state.nodes
+            .filter((n) => state.selectedNodeIds.has(n.id) && !n.locked)
+            .map((n) => n.id)
+        );
+        if (deletableNodeIds.size === 0 && state.selectedWireIds.size === 0) return {};
         const history = pushHistory(state);
 
         // Check if any deleted node was a junctionDot and heal split wires back together
         const healedWires: CircuitWire[] = [];
-        for (const nodeId of state.selectedNodeIds) {
+        for (const nodeId of deletableNodeIds) {
           const node = state.nodes.find((n) => n.id === nodeId);
           if (node && node.componentId === "junctionDot") {
             const connectedWires = state.wires.filter(
@@ -1495,15 +1531,15 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           }
         }
 
-        // Filter out selected nodes
-        const remainingNodes = state.nodes.filter((n) => !state.selectedNodeIds.has(n.id));
+        // Filter out unlocked selected nodes
+        const remainingNodes = state.nodes.filter((n) => !deletableNodeIds.has(n.id));
 
         // Filter out selected wires AND wires connected to deleted nodes OR tapped to deleted wires
         const remainingWires = state.wires.filter(
           (w) =>
             !state.selectedWireIds.has(w.id) &&
-            !state.selectedNodeIds.has(w.fromNodeId) &&
-            !state.selectedNodeIds.has(w.toNodeId) &&
+            !deletableNodeIds.has(w.fromNodeId) &&
+            !deletableNodeIds.has(w.toNodeId) &&
             (!w.toWireId || !state.selectedWireIds.has(w.toWireId))
         );
 
@@ -2125,8 +2161,6 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         }
 
         const history = pushHistory(state);
-        const snappedX = Math.round(tapPoint.x / 30) * 30;
-        const snappedY = Math.round(tapPoint.y / 30) * 30;
 
         let branchWire: CircuitWire = {
           id: Date.now() + Math.floor(Math.random() * 1000),
@@ -2135,7 +2169,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           toNodeId: targetWire.fromNodeId,
           toPortId: targetWire.fromPortId,
           toWireId: targetWire.id,
-          tapPoint: { x: snappedX, y: snappedY },
+          tapPoint: { x: tapPoint.x, y: tapPoint.y },
           margins: { start: 0, center: 0, end: 0 },
         };
 

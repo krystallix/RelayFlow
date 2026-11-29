@@ -168,7 +168,7 @@ export const ProjectsModal: React.FC<ProjectsModalProps> = ({
                 }}
                 className={`group p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                   isDark
-                    ? "bg-[#181c26] hover:bg-[#202634] border-white/10 hover:border-white/20"
+                    ? "bg-[#141414] hover:bg-[#1b1b1b] border-white/10 hover:border-white/20"
                     : "bg-slate-50 hover:bg-slate-100 border-slate-200 hover:border-slate-300"
                 }`}
               >

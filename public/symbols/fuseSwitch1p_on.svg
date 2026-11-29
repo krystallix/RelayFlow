@@ -26,6 +26,6 @@
          </frame>
       </frames>
    </metadata>
-   <path id="mainPath2" style="display:inline;stroke:#ffffff;fill:none;stroke-width:2" d="M 50.062874,45.506383 65.032617,44.554129 66.937126,74.493615 51.967383,75.44587 Z M 67,36 H 53 m 4.000001,0 2.999995,48 v 36 M 60.000001,-2.4079028e-7 60,36" inkscape:label="mainPath2" sodipodi:nodetypes="cccccccccccc" />
-   <path id="mainPath1" style="display:none;fill:none;stroke:#ffffff;stroke-width:2;stroke-dasharray:none" d="M 67,36 H 53 M 40.77,48.01 55.05,43.42 64.23,71.98 49.95,76.57 Z M 45,36 60,84 v 36 M 60,0 v 36" inkscape:label="mainPath1" sodipodi:nodetypes="cccccccccccc" />
+   <path id="mainPath2" style="display:inline;stroke:#ffffff;fill:none;stroke-width:3" d="M 50.062874,45.506383 65.032617,44.554129 66.937126,74.493615 51.967383,75.44587 Z M 67,36 H 53 m 4.000001,0 2.999995,48 v 36 M 60.000001,-2.4079028e-7 60,36" inkscape:label="mainPath2" sodipodi:nodetypes="cccccccccccc" />
+   <path id="mainPath1" style="display:none;fill:none;stroke:#ffffff;stroke-width:3;stroke-dasharray:none" d="M 67,36 H 53 M 40.77,48.01 55.05,43.42 64.23,71.98 49.95,76.57 Z M 45,36 60,84 v 36 M 60,0 v 36" inkscape:label="mainPath1" sodipodi:nodetypes="cccccccccccc" />
 </svg>

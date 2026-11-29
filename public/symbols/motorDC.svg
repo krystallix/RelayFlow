@@ -200,7 +200,7 @@
   </metadata>
   <path
      id="fillPath1"
-     style="display:none;fill:#2563eb;stroke-width:2"
+     style="display:none;fill:#2563eb;stroke-width:3"
      d="M 105,89.999996 A 45.000004,45.000002 0 0 1 60,135 45.000004,45.000002 0 0 1 14.999999,89.999996 45.000004,45.000002 0 0 1 60,44.999999 45.000004,45.000002 0 0 1 105,89.999996 Z"
      inkscape:label="fillPath1" />
   <path
@@ -210,8 +210,8 @@
      inkscape:label="textPath1" />
   <path
      id="pathFill2"
-     style="fill:#ffffff;stroke:#ffffff;stroke-width:2;stroke-dasharray:none"
+     style="fill:#ffffff;stroke:#ffffff;stroke-width:3;stroke-dasharray:none"
      d="m 45,155 h 30 v -22.57359 c -10,3.43145 -20,3.43145 -30,0 z M 45,24.847664 h 30 v 22.573585 c -10,-3.43145 -20,-3.43145 -30,0 z"
      inkscape:label="pathFill2" />
-  <circle cx="60" cy="90" r="45" id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:2" />
+  <circle cx="60" cy="90" r="45" id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:3" />
 </svg>

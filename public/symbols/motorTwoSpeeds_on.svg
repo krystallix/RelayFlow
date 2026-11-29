@@ -299,7 +299,7 @@
     </frames>
   </metadata>
   <circle cx="90" cy="90" r="70" id="fillPath1" style="display:inline;fill:#2563eb;stroke-width:0" />
-  <circle cx="90" cy="90" r="70" id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:2" />
+  <circle cx="90" cy="90" r="70" id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:3" />
   <path
      id="textPath1"
      style="font-weight:bold;font-size:21.3333px;line-height:0px;font-family:Arial;-inkscape-font-specification:'Arial Bold';text-align:center;text-anchor:middle;fill:#ffffff;stroke-width:7"

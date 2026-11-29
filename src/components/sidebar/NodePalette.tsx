@@ -5,43 +5,25 @@ import {
   Search,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Layers,
-  Shield,
-  Zap,
-  ToggleLeft,
-  Activity,
-  Radio,
-  Cpu,
-  Clock,
   X,
-  SlidersHorizontal,
 } from "lucide-react";
 import catalogData from "@/constants/components-catalog.json";
 import { COMPONENT_METADATA } from "@/constants/component-descriptions";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import { getTranslation } from "@/i18n/translations";
+import { getDefaultComponentRotation } from "@/utils/componentDefaults";
+import { SymbolRenderer } from "@/components/canvas/SymbolRenderer";
 
 const catalog = catalogData as Record<string, any>;
-
-const CATEGORY_ICONS: Record<string, React.ReactNode> = {
-  protections: <Shield className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  coils: <Zap className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  contacts: <ToggleLeft className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  auxiliaries: <ToggleLeft className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  switches: <Activity className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  sources: <Radio className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  loads: <Cpu className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  contactors: <Zap className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  motors: <Cpu className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  panel: <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-  others: <Layers className="w-3.5 h-3.5 text-zinc-400 shrink-0" />,
-};
 
 interface NodePaletteProps {
   zoomScale?: number;
   panOffset?: { x: number; y: number };
   isOpen?: boolean;
   onClose?: () => void;
+  onToggle?: () => void;
 }
 
 export const NodePalette: React.FC<NodePaletteProps> = ({
@@ -49,10 +31,65 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
   panOffset = { x: 0, y: 0 },
   isOpen = true,
   onClose,
+  onToggle,
 }) => {
   const [search, setSearch] = useState("");
-  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
+    __recent__: true,
+  });
   const [hoveredComp, setHoveredComp] = useState<{ comp: any; rect: DOMRect } | null>(null);
+  const [paletteWidth, setPaletteWidth] = useState<number>(264);
+  const [isResizing, setIsResizing] = useState(false);
+  const widthRef = React.useRef(264);
+  const dragRef = React.useRef<{ startX: number; startWidth: number; moved: boolean } | null>(null);
+
+  React.useEffect(() => {
+    widthRef.current = paletteWidth;
+  }, [paletteWidth]);
+
+  React.useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem("relayflow_palette_width"));
+      if (saved >= 180 && saved <= 460) {
+        setPaletteWidth(saved);
+        widthRef.current = saved;
+      }
+    } catch {}
+  }, []);
+
+  const handleResizeStart = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { startX: e.clientX, startWidth: widthRef.current, moved: false };
+    setIsResizing(true);
+  };
+
+  const handleResizeMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (Math.abs(dx) > 3) drag.moved = true;
+    if (drag.moved) {
+      const next = Math.min(460, Math.max(180, Math.round(drag.startWidth + dx)));
+      setPaletteWidth(next);
+      widthRef.current = next;
+    }
+  };
+
+  const handleResizeEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setIsResizing(false);
+    if (!drag) return;
+    if (!drag.moved) {
+      onToggle?.();
+    } else {
+      try {
+        window.localStorage.setItem("relayflow_palette_width", String(widthRef.current));
+      } catch {}
+    }
+  };
 
   const addNode = useCircuitStore((state) => state.addNode);
   const theme = useCircuitStore((state) => state.theme);
@@ -90,7 +127,7 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
   }
 
   const toggleCategory = (cat: string) => {
-    setCollapsedCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
+    setExpandedCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
   };
 
   const handleAdd = (comp: any) => {
@@ -119,32 +156,39 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
       )}
 
       <aside
-        className={`fixed md:relative top-0 bottom-0 left-0 z-50 md:z-20 w-[85vw] max-w-[320px] md:w-64 border-r flex flex-col select-none h-dvh md:h-full transition-all duration-300 ease-out shadow-2xl md:shadow-none ${
+        style={{ ["--pw" as string]: `${paletteWidth}px` } as React.CSSProperties}
+        className={`fixed md:relative top-0 bottom-0 left-0 z-50 md:z-20 w-[85vw] max-w-[320px] md:max-w-none flex flex-col select-none h-dvh md:h-full overflow-hidden shadow-2xl md:shadow-none ${
+          isResizing ? "transition-none" : "transition-[width,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        } ${
           isDark
-            ? "border-white/10 bg-[#0c0e14]/98 md:bg-[#0c0e14]/90 backdrop-blur-xl text-white"
-            : "border-slate-200 bg-white/98 md:bg-white/95 backdrop-blur-xl text-slate-800"
+            ? "border-white/10 bg-[#0a0a0a] text-white"
+            : "border-zinc-200/80 bg-white text-zinc-800"
         } ${
           isOpen
-            ? "translate-x-0 opacity-100"
-            : "-translate-x-full md:translate-x-0 md:hidden opacity-0 md:opacity-100 pointer-events-none md:pointer-events-auto"
+            ? "translate-x-0 opacity-100 md:w-[var(--pw)] border-r"
+            : "-translate-x-full md:translate-x-0 md:w-0 border-r-0 opacity-0 pointer-events-none"
         }`}
       >
+        <div
+          style={{ ["--pw" as string]: `${paletteWidth}px` } as React.CSSProperties}
+          className="flex flex-col h-full w-full md:w-[var(--pw)] shrink-0"
+        >
         {/* Mobile Header Bar */}
         <div
           className={`p-3 border-b flex items-center justify-between md:hidden ${
-            isDark ? "border-white/10" : "border-slate-200"
+            isDark ? "border-white/10" : "border-zinc-200/80"
           }`}
         >
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-zinc-300" />
-            <span className="font-bold text-sm tracking-tight">{t.title}</span>
+            <Layers className="w-4 h-4 text-zinc-400" />
+            <span className="font-display font-semibold text-sm tracking-tight">Component Library</span>
           </div>
           <button
             onClick={onClose}
-            className={`p-1.5 rounded-xl border transition-colors ${
+            className={`p-1.5 rounded-lg border transition-colors ${
               isDark
                 ? "bg-white/5 border-white/10 text-zinc-400 hover:text-white"
-                : "bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900"
+                : "bg-zinc-100 border-zinc-200 text-zinc-600 hover:text-zinc-900"
             }`}
             title="Close"
           >
@@ -152,80 +196,93 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
           </button>
         </div>
 
+        {/* Desktop Sidebar Title */}
+        <div className="hidden md:flex items-center px-3.5 pt-3.5 pb-1 shrink-0">
+          <h2
+            className={`font-display font-semibold text-[15px] tracking-tight ${
+              isDark ? "text-zinc-100" : "text-zinc-900"
+            }`}
+          >
+            Component Library
+          </h2>
+        </div>
+
         {/* Search Header */}
-        <div className={`p-3 border-b flex items-center gap-1.5 ${isDark ? "border-white/10" : "border-slate-200"}`}>
+        <div className="px-3 pt-3 md:pt-2 pb-2 flex items-center gap-1.5 shrink-0">
           <div className="relative flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
             <input
+              ref={searchInputRef}
               type="text"
               placeholder={t.searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={`w-full pl-8 pr-3 py-2 rounded-xl text-xs placeholder-zinc-500 focus:outline-none focus:border-zinc-500 border transition-colors ${
+              className={`w-full pl-8 pr-8 py-2 rounded-lg text-[12.5px] placeholder-zinc-400 focus:outline-none border transition-colors ${
                 isDark
-                  ? "bg-[#151922] border-white/10 text-zinc-200"
-                  : "bg-slate-100 border-slate-200 text-slate-900"
+                  ? "bg-white/[0.04] border-white/10 text-zinc-100 focus:border-white/25"
+                  : "bg-zinc-50 border-zinc-200/90 text-zinc-900 focus:border-zinc-400 focus:bg-white"
               }`}
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  searchInputRef.current?.focus();
+                }}
+                title={locale === "id" ? "Hapus pencarian" : "Clear search"}
+                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors cursor-pointer ${
+                  isDark
+                    ? "text-zinc-400 hover:text-white hover:bg-white/10"
+                    : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200/80"
+                }`}
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className={`hidden md:flex p-2 rounded-xl border transition-colors shrink-0 cursor-pointer ${
-                isDark
-                  ? "bg-[#151922] border-white/10 text-zinc-400 hover:text-white hover:bg-white/10"
-                  : "bg-slate-100 border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-200"
-              }`}
-              title={locale === "id" ? "Sembunyikan Sidebar (Ctrl+B)" : "Hide Sidebar (Ctrl+B)"}
-              aria-label="Hide Component Library"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
 
-        {/* Component Groups List */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-2">
+        {/* Component Groups List (Frameless Collapsible Style) */}
+        <div className="flex-1 overflow-y-auto px-2.5 pb-4 pt-1 space-y-1">
           {/* Recent Symbols Group */}
-          {!search && recentComponentIds && recentComponentIds.length > 0 && (
-            <div
-              className={`rounded-xl border overflow-hidden transition-colors ${
-                isDark ? "bg-white/[0.02] border-white/10" : "bg-slate-50 border-slate-200"
-              }`}
-            >
-              <button
-                onClick={() => toggleCategory("__recent__")}
-                className={`w-full px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[11px] font-medium transition-colors ${
-                  isDark
-                    ? "text-zinc-300 hover:text-white hover:bg-white/5"
-                    : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                {collapsedCategories["__recent__"] ? (
-                  <ChevronRight className="w-3 h-3 text-zinc-400 shrink-0" />
-                ) : (
-                  <ChevronDown className="w-3 h-3 text-zinc-400 shrink-0" />
-                )}
-                <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                <span className="truncate">{t.recentSymbols}</span>
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono font-normal shrink-0">
-                  (
-                  {
-                    recentComponentIds.filter(
-                      (id) => catalog[id] && id !== "junctionDot" && catalog[id].category !== "general"
-                    ).length
-                  }
-                  )
-                </span>
-              </button>
+          {!search && recentComponentIds && recentComponentIds.length > 0 && (() => {
+            const validRecent = recentComponentIds
+              .filter((id) => catalog[id] && id !== "junctionDot" && catalog[id].category !== "general")
+              .map((id) => catalog[id]);
+            if (validRecent.length === 0) return null;
+            const isRecentExpanded = Boolean(expandedCategories["__recent__"]);
 
-              {!collapsedCategories["__recent__"] && (
-                <div className="p-1.5 grid grid-cols-2 gap-1.5">
-                  {recentComponentIds
-                    .filter((id) => catalog[id] && id !== "junctionDot" && catalog[id].category !== "general")
-                    .map((id) => catalog[id])
-                    .map((comp) => (
+            return (
+              <div className="mb-1.5">
+                <button
+                  type="button"
+                  onClick={() => toggleCategory("__recent__")}
+                  className={`w-full px-1.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                    isDark
+                      ? "text-zinc-100 hover:bg-white/[0.05]"
+                      : "text-zinc-900 hover:bg-zinc-100/70"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    {isRecentExpanded ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    )}
+                    <span className="text-[12.5px] font-semibold tracking-[-0.01em] truncate">
+                      {t.recentSymbols}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0 pr-0.5">
+                    {validRecent.length}
+                  </span>
+                </button>
+
+                {isRecentExpanded && (
+                  <div className="pt-1 pb-2 px-0.5 grid grid-cols-2 gap-2">
+                    {validRecent.map((comp) => (
                       <div
                         key={`recent-${comp.id}`}
                         onClick={() => handleAdd(comp)}
@@ -238,65 +295,80 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
                         onDragStart={(e) => {
                           e.dataTransfer.setData("componentId", comp.id);
                         }}
-                        className={`group p-2 rounded-lg cursor-pointer flex flex-col items-center justify-center text-center transition-all ${
+                        className={`group px-2 py-3 rounded-xl cursor-pointer flex flex-col items-center justify-center text-center transition-all duration-150 ${
                           isDark
-                            ? "hover:bg-white/10 border border-transparent hover:border-white/10"
-                            : "hover:bg-slate-100 border border-transparent hover:border-slate-300"
+                            ? "bg-transparent hover:bg-white/[0.04] border border-white/[0.06] hover:border-white/15"
+                            : "bg-transparent hover:bg-zinc-50/70 border border-zinc-200/55 hover:border-zinc-300/90"
                         }`}
                       >
-                        <div className="w-10 h-10 flex items-center justify-center mb-1">
-                          <img
-                            src={comp.svgPath}
-                            alt={comp.name}
-                            className={`w-full h-full object-contain transition-transform group-hover:scale-105 ${
-                              isDark ? "" : "filter invert"
-                            }`}
-                          />
+                        <div className="w-16 h-16 flex items-center justify-center mb-1.5 shrink-0">
+                          {(() => {
+                            const defaultRot = getDefaultComponentRotation(comp.id, comp.category);
+                            return (
+                              <div
+                                style={{ transform: `rotate(${defaultRot * 90}deg)` }}
+                                className="w-full h-full flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                              >
+                                <SymbolRenderer
+                                  svgPath={comp.svgPath}
+                                  componentId={comp.id}
+                                  name={comp.name}
+                                  rotation={defaultRot}
+                                  isDark={isDark}
+                                />
+                              </div>
+                            );
+                          })()}
                         </div>
-                        <span className="text-[11px] font-medium leading-tight line-clamp-1">
+                        <span
+                          className={`text-[11px] font-medium leading-[1.3] line-clamp-2 w-full transition-colors ${
+                            isDark
+                              ? "text-zinc-400 group-hover:text-zinc-100"
+                              : "text-zinc-500 group-hover:text-zinc-900"
+                          }`}
+                        >
                           {comp.name}
                         </span>
                       </div>
                     ))}
-                </div>
-              )}
-            </div>
-          )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Categorized Groups */}
           {Object.entries(categorized).map(([category, items]) => {
-            const isCollapsed = collapsedCategories[category];
-            const icon = CATEGORY_ICONS[category] || <Layers className="w-4 h-4 text-zinc-400" />;
+            const isExpanded = search.trim().length > 0 ? true : Boolean(expandedCategories[category]);
 
             return (
-              <div
-                key={category}
-                className={`rounded-xl border overflow-hidden transition-colors ${
-                  isDark ? "bg-transparent border-white/5" : "bg-transparent border-slate-200"
-                }`}
-              >
+              <div key={category}>
                 <button
+                  type="button"
                   onClick={() => toggleCategory(category)}
-                  className={`w-full px-2.5 py-1.5 flex items-center gap-1.5 text-left text-[11px] font-medium transition-colors ${
+                  className={`w-full px-1.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                     isDark
-                      ? "text-zinc-300 hover:text-white hover:bg-white/5"
-                      : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
+                      ? "text-zinc-300 hover:text-white hover:bg-white/[0.05]"
+                      : "text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/70"
                   }`}
                 >
-                  {isCollapsed ? (
-                    <ChevronRight className="w-3 h-3 text-zinc-400 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3 text-zinc-400 shrink-0" />
-                  )}
-                  {icon}
-                  <span className="truncate">{(t.categories as Record<string, string>)[category] || category}</span>
-                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono font-normal shrink-0">
-                    ({items.length})
+                  <span className="flex items-center gap-2 min-w-0">
+                    {isExpanded ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    )}
+                    <span className="text-[12.5px] font-medium tracking-[-0.01em] truncate">
+                      {(t.categories as Record<string, string>)[category] || category}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0 pr-0.5">
+                    {items.length}
                   </span>
                 </button>
 
-                {!isCollapsed && (
-                  <div className="p-1.5 grid grid-cols-2 gap-1.5">
+                {isExpanded && (
+                  <div className="pt-1 pb-2.5 px-0.5 grid grid-cols-2 gap-2">
                     {items.map((comp) => (
                       <div
                         key={comp.id}
@@ -310,28 +382,36 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
                         onDragStart={(e) => {
                           e.dataTransfer.setData("componentId", comp.id);
                         }}
-                        className={`group p-2 rounded-lg cursor-pointer flex flex-col items-center justify-center text-center transition-all bg-transparent ${
+                        className={`group px-2 py-3 rounded-xl cursor-pointer flex flex-col items-center justify-center text-center transition-all duration-150 ${
                           isDark
-                            ? "hover:bg-white/5 border border-transparent hover:border-white/10"
-                            : "hover:bg-slate-100 border border-transparent hover:border-slate-200"
+                            ? "bg-transparent hover:bg-white/[0.04] border border-white/[0.06] hover:border-white/15"
+                            : "bg-transparent hover:bg-zinc-50/70 border border-zinc-200/55 hover:border-zinc-300/90"
                         }`}
                       >
-                        <div className="w-10 h-10 flex items-center justify-center p-1 rounded-md mb-1.5 bg-transparent">
-                          <img
-                            src={comp.svgPath}
-                            alt={comp.name}
-                            className={`w-full h-full object-contain transition-transform group-hover:scale-105 ${
-                              isDark
-                                ? "opacity-90 group-hover:opacity-100"
-                                : "filter invert opacity-80 group-hover:opacity-100"
-                            }`}
-                          />
+                        <div className="w-16 h-16 flex items-center justify-center mb-1.5 shrink-0">
+                          {(() => {
+                            const defaultRot = getDefaultComponentRotation(comp.id, comp.category);
+                            return (
+                              <div
+                                style={{ transform: `rotate(${defaultRot * 90}deg)` }}
+                                className="w-full h-full flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                              >
+                                <SymbolRenderer
+                                  svgPath={comp.svgPath}
+                                  componentId={comp.id}
+                                  name={comp.name}
+                                  rotation={defaultRot}
+                                  isDark={isDark}
+                                />
+                              </div>
+                            );
+                          })()}
                         </div>
                         <span
-                          className={`text-[11px] font-medium truncate w-full transition-colors ${
+                          className={`text-[11px] font-medium leading-[1.3] line-clamp-2 w-full transition-colors ${
                             isDark
-                              ? "text-zinc-300 group-hover:text-white"
-                              : "text-slate-700 group-hover:text-slate-900"
+                              ? "text-zinc-400 group-hover:text-zinc-100"
+                              : "text-zinc-500 group-hover:text-zinc-900"
                           }`}
                         >
                           {comp.name}
@@ -344,7 +424,27 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
             );
           })}
         </div>
+        </div>
       </aside>
+
+      {/* Sidebar handle: click to hide/show, drag to resize */}
+      {onToggle && (
+        <button
+          type="button"
+          onPointerDown={handleResizeStart}
+          onPointerMove={handleResizeMove}
+          onPointerUp={handleResizeEnd}
+          onPointerCancel={handleResizeEnd}
+          style={{ left: isOpen ? paletteWidth - 7 : 0 }}
+          className={`hidden md:flex fixed top-1/2 -translate-y-1/2 z-20 h-12 w-5 items-center justify-center rounded-md border border-zinc-200/90 bg-white text-zinc-400 shadow-sm hover:text-zinc-900 hover:bg-zinc-50 dark:border-white/10 dark:bg-[#0f0f0f] dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/5 touch-none select-none ${
+            isResizing ? "transition-none cursor-ew-resize text-zinc-900 dark:text-white" : "transition-[left,color,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-ew-resize"
+          }`}
+          title={isOpen ? "Drag to resize · Click to hide" : "Click to show library"}
+          aria-label={isOpen ? "Hide Component Library" : "Show Component Library"}
+        >
+          {isOpen ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+        </button>
+      )}
 
       {/* Floating Rich Popover Card on Symbol Hover */}
       {hoveredComp &&
@@ -377,7 +477,7 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
               }}
               className={`pointer-events-none rounded-xl border p-3.5 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100 flex flex-col gap-2.5 select-none transition-all ${
                 isDark
-                  ? "bg-[#0f1219]/95 border-zinc-800/90 text-zinc-100 shadow-black/80 ring-1 ring-white/10"
+                  ? "bg-[#0c0c0c]/95 border-zinc-800/90 text-zinc-100 shadow-black/80 ring-1 ring-white/10"
                   : "bg-white/98 border-zinc-200 text-zinc-900 shadow-zinc-950/15 ring-1 ring-black/5"
               }`}
             >
@@ -425,19 +525,29 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
 
                 {/* Monochrome Symbol Visual Thumbnail */}
                 <div
-                  className={`w-11 h-11 shrink-0 rounded-lg border flex items-center justify-center p-1.5 transition-colors ${
+                  className={`w-16 h-16 shrink-0 rounded-lg border flex items-center justify-center p-1 transition-colors ${
                     isDark
                       ? "bg-zinc-900 border-zinc-800"
                       : "bg-zinc-50 border-zinc-200"
                   }`}
                 >
-                  <img
-                    src={comp.svgPath}
-                    alt={comp.name}
-                    className={`w-full h-full object-contain ${
-                      isDark ? "brightness-100" : "filter invert opacity-90"
-                    }`}
-                  />
+                  {(() => {
+                    const defaultRot = getDefaultComponentRotation(comp.id, comp.category);
+                    return (
+                      <div
+                        style={{ transform: `rotate(${defaultRot * 90}deg)` }}
+                        className="w-full h-full flex items-center justify-center"
+                      >
+                        <SymbolRenderer
+                          svgPath={comp.svgPath}
+                          componentId={comp.id}
+                          name={comp.name}
+                          rotation={defaultRot}
+                          isDark={isDark}
+                        />
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

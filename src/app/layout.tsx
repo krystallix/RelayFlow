@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "RelayFlow — Web Electrical & Relay Simulator",
-  description: "Interactive industrial relay simulation engine with native .rflow and .smrl support",
+  description: "Interactive industrial relay simulation engine with native .rflow support",
   icons: {
     icon: [
       { url: "/favicon.ico" },
@@ -23,7 +23,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#090b10",
+  themeColor: "#070707",
 };
 
 export default function RootLayout({
@@ -49,12 +49,12 @@ export default function RootLayout({
                   if (theme === 'light') {
                     document.documentElement.classList.remove('dark');
                     document.documentElement.classList.add('light');
-                    document.documentElement.style.backgroundColor = '#f8fafc';
+                    document.documentElement.style.backgroundColor = '#ffffff';
                     document.documentElement.style.colorScheme = 'light';
                   } else {
                     document.documentElement.classList.add('dark');
                     document.documentElement.classList.remove('light');
-                    document.documentElement.style.backgroundColor = '#090b10';
+                    document.documentElement.style.backgroundColor = '#070707';
                     document.documentElement.style.colorScheme = 'dark';
                   }
                 } catch (e) {}
@@ -63,7 +63,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased bg-[#f8fafc] dark:bg-[#090b10] text-slate-900 dark:text-slate-100 h-dvh w-full overflow-hidden overscroll-none touch-none">
+      <body className="antialiased bg-[#ffffff] dark:bg-[#070707] text-slate-900 dark:text-slate-100 h-dvh w-full overflow-hidden overscroll-none touch-none">
         {children}
       </body>
     </html>

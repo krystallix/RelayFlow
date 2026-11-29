@@ -36,7 +36,7 @@ export class CadSvgGenerator {
     const wireNumberSize = typeof prefs.wireNumberSize === "number" ? prefs.wireNumberSize : 9;
     const componentTagSize = typeof prefs.componentTagSize === "number" ? prefs.componentTagSize : 12;
     const commentTextSize = typeof prefs.commentTextSize === "number" ? prefs.commentTextSize : 10;
-    const wireThickness = typeof prefs.wireThickness === "number" ? prefs.wireThickness : 2;
+    const wireThickness = Math.max(3, typeof prefs.wireThickness === "number" ? prefs.wireThickness : 3);
     const showCommentText = prefs.showCommentText !== false;
     const highContrastBadges = prefs.highContrastBadges !== false;
     const showTerminalPinsAlways = prefs.showTerminalPinsAlways === true;
@@ -58,12 +58,12 @@ export class CadSvgGenerator {
 
     const isMono = options.theme === "monochrome";
     const bgFill = "#ffffff";
-    const cadBorderStroke = isMono ? "#0f172a" : "#1e293b";
-    // Color style matches canvas light mode: #334155 for idle wires, vibrant #d97706 (amber-600) for tags
-    const wireStroke = isMono ? "#0f172a" : "#334155";
-    const textColor = "#0f172a";
-    const subTextColor = "#64748b";
-    const tagTextColor = isMono ? "#0f172a" : "#d97706";
+    const cadBorderStroke = isMono ? "#0f0f0f" : "#171717";
+    // Color style matches canvas light mode: #262626 for idle wires, vibrant #d97706 (amber-600) for tags
+    const wireStroke = isMono ? "#0f0f0f" : "#262626";
+    const textColor = "#0f0f0f";
+    const subTextColor = "#6b6b6b";
+    const tagTextColor = isMono ? "#0f0f0f" : "#d97706";
 
     // 2. Margins & Inner Drawing Frame (Left binding margin: 40px, Others: 20px)
     const marginL = 40;
@@ -329,7 +329,7 @@ export class CadSvgGenerator {
 
           if (highContrastBadges) {
             svgParts.push(`<g transform="translate(${lx}, ${ly})">
-              <rect x="${-tw / 2}" y="${-th / 2}" width="${tw}" height="${th}" rx="3" fill="#ffffff" stroke="${isMono ? '#0f172a' : '#cbd5e1'}" stroke-width="0.8" />
+              <rect x="${-tw / 2}" y="${-th / 2}" width="${tw}" height="${th}" rx="3" fill="#ffffff" stroke="${isMono ? '#0f0f0f' : '#d4d4d4'}" stroke-width="0.8" />
               <text x="0" y="0.5" class="cad-wire-label">${labelText}</text>
             </g>`);
           } else {
@@ -399,27 +399,27 @@ export class CadSvgGenerator {
           // Monochrome CAD standard:
           // 1. Replace all non-none strokes with dark slate CAD ink
           cleanSymbol = cleanSymbol
-            .replace(/stroke\s*:\s*(?!none\b|transparent\b)[^;"]+/gi, `stroke:#0f172a`)
-            .replace(/stroke\s*=\s*["'](?!none["']|transparent["'])[^"']+["']/gi, `stroke="#0f172a"`);
+            .replace(/stroke\s*:\s*(?!none\b|transparent\b)[^;"]+/gi, `stroke:#0f0f0f`)
+            .replace(/stroke\s*=\s*["'](?!none["']|transparent["'])[^"']+["']/gi, `stroke="#0f0f0f"`);
 
           // 2. Replace white fills (e.g., "M", "3~", "L1", "L2", "PE") with dark slate CAD ink
           // so text markings are clearly visible against the white CAD drawing paper
           cleanSymbol = cleanSymbol
-            .replace(/fill\s*:\s*#(?:ffffff|fff|f9f9f9|white)\b/gi, `fill:#0f172a`)
-            .replace(/fill\s*=\s*["']#(?:ffffff|fff|f9f9f9|white)["']/gi, `fill="#0f172a"`);
+            .replace(/fill\s*:\s*#(?:ffffff|fff|f9f9f9|white)\b/gi, `fill:#0f0f0f`)
+            .replace(/fill\s*=\s*["']#(?:ffffff|fff|f9f9f9|white)["']/gi, `fill="#0f0f0f"`);
 
           // 3. Replace any other colored fills (e.g. hex codes) with dark slate CAD ink
           cleanSymbol = cleanSymbol
-            .replace(/fill\s*:\s*(?!none\b|transparent\b)#[0-9a-fA-F]{3,6}/gi, `fill:#0f172a`)
-            .replace(/fill\s*=\s*["'](?!none["']|transparent["'])#[0-9a-fA-F]{3,6}["']/gi, `fill="#0f172a"`);
+            .replace(/fill\s*:\s*(?!none\b|transparent\b)#[0-9a-fA-F]{3,6}/gi, `fill:#0f0f0f`)
+            .replace(/fill\s*=\s*["'](?!none["']|transparent["'])#[0-9a-fA-F]{3,6}["']/gi, `fill="#0f0f0f"`);
         } else {
           // Color Schematic mode (matches light canvas appearance):
-          // In light mode, symbols have dark strokes #0f172a while keeping vivid fills (or lamp/button colors)
+          // In light mode, symbols have dark strokes #0f0f0f while keeping vivid fills (or lamp/button colors)
           cleanSymbol = cleanSymbol
-            .replace(/stroke\s*:\s*#(?:ffffff|fff|f9f9f9|white)\b/gi, `stroke:#0f172a`)
-            .replace(/stroke\s*=\s*["']#(?:ffffff|fff|f9f9f9|white)["']/gi, `stroke="#0f172a"`)
-            .replace(/fill\s*:\s*#(?:ffffff|fff|f9f9f9|white)\b/gi, `fill:#0f172a`)
-            .replace(/fill\s*=\s*["']#(?:ffffff|fff|f9f9f9|white)["']/gi, `fill="#0f172a"`);
+            .replace(/stroke\s*:\s*#(?:ffffff|fff|f9f9f9|white)\b/gi, `stroke:#0f0f0f`)
+            .replace(/stroke\s*=\s*["']#(?:ffffff|fff|f9f9f9|white)["']/gi, `stroke="#0f0f0f"`)
+            .replace(/fill\s*:\s*#(?:ffffff|fff|f9f9f9|white)\b/gi, `fill:#0f0f0f`)
+            .replace(/fill\s*=\s*["']#(?:ffffff|fff|f9f9f9|white)["']/gi, `fill="#0f0f0f"`);
         }
 
         svgParts.push(`<g transform="scale(${sx}, ${sy}) rotate(${rotAngle}) translate(${-halfW}, ${-halfH})">
@@ -477,7 +477,7 @@ export class CadSvgGenerator {
             const approxTagW = (node.tag?.length || 3) * componentTagSize * 0.65 + 8;
             const approxTagH = componentTagSize + 6;
             const badgeX = anchor === "middle" ? labelGroupX - approxTagW / 2 : anchor === "end" ? labelGroupX - approxTagW : labelGroupX - 4;
-            svgParts.push(`<rect x="${badgeX}" y="${lineY - componentTagSize * 0.8 - 2}" width="${approxTagW}" height="${approxTagH}" rx="3" fill="#ffffff" stroke="${isMono ? '#0f172a' : '#e2e8f0'}" stroke-width="0.8" />`);
+            svgParts.push(`<rect x="${badgeX}" y="${lineY - componentTagSize * 0.8 - 2}" width="${approxTagW}" height="${approxTagH}" rx="3" fill="#ffffff" stroke="${isMono ? '#0f0f0f' : '#e5e5e5'}" stroke-width="0.8" />`);
           }
 
           svgParts.push(`<text x="${labelGroupX}" y="${lineY}" class="cad-tag" text-anchor="${anchor}">${node.tag}</text>`);
@@ -485,7 +485,7 @@ export class CadSvgGenerator {
           if (pairedCount > 0) {
             const crossRefText = `↔ ${pairedCount}`;
             const crX = anchor === "middle" ? labelGroupX + 25 : anchor === "end" ? labelGroupX - 35 : labelGroupX + (node.tag?.length || 3) * componentTagSize * 0.65 + 6;
-            svgParts.push(`<text x="${crX}" y="${lineY}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="600" fill="${isMono ? '#0f172a' : '#d97706'}">${crossRefText}</text>`);
+            svgParts.push(`<text x="${crX}" y="${lineY}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="600" fill="${isMono ? '#0f0f0f' : '#d97706'}">${crossRefText}</text>`);
           }
 
           lineY += componentTagSize * 0.3 + commentTextSize + 2;

@@ -23,5 +23,5 @@
          </frame>
       </frames>
    </metadata>
-   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:2" d="m 64.442064,78.979121 h 20 m -20,-6.36121 h 20 M 35.557936,46.020879 c 0,-2.761428 2.238572,-5 5,-5 2.761428,0 5,2.238572 5,5 0,2.761429 2.238572,5 5,5 v 0 c 2.761424,0 5,-2.238571 5,-5 M 95,25 25,95 M 25,25 H 95 V 95 H 25 Z m 5,0 V 0 m 0,95 v 25 M 90,95 v 25 M 90,0 v 25" inkscape:label="pathMain1" />
+   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:3" d="m 64.442064,78.979121 h 20 m -20,-6.36121 h 20 M 35.557936,46.020879 c 0,-2.761428 2.238572,-5 5,-5 2.761428,0 5,2.238572 5,5 0,2.761429 2.238572,5 5,5 v 0 c 2.761424,0 5,-2.238571 5,-5 M 95,25 25,95 M 25,25 H 95 V 95 H 25 Z m 5,0 V 0 m 0,95 v 25 M 90,95 v 25 M 90,0 v 25" inkscape:label="pathMain1" />
 </svg>

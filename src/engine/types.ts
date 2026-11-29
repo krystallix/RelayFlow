@@ -46,6 +46,7 @@ export interface CircuitNode {
   lampColor?: "red" | "green" | "yellow" | "blue" | "white";
   buttonColor?: "red" | "green" | "yellow" | "blue" | "white" | "black";
   buttonType?: "momentary" | "latching";
+  locked?: boolean;
 }
 
 export interface CircuitWire {
@@ -90,48 +91,4 @@ export interface RelayFlowProject {
   wires: CircuitWire[];
   sheets?: CircuitSheet[];
   activeSheetId?: string;
-}
-
-// Simurelay legacy data types
-export interface SmrlHeader {
-  simurelay: string;
-  "3.0.0.30"?: string;
-  created_at: string;
-}
-
-export interface SmrlElement {
-  type: "ElectricalElement";
-  id: number;
-  svgData: string; // componentId
-  position: { x: number; y: number } | null;
-  rotation: number;
-  text: string | null;
-  tag: string | null;
-  comment: string | null;
-  value: string | null;
-  tagVisibility: boolean;
-  valueTimeOn?: number;
-  valueTimeOff?: number;
-  colorType?: number;
-  terminalTags?: string[];
-  frameIndex: number;
-}
-
-export interface SmrlConnector {
-  type: "Connector";
-  id: number;
-  idElementNode1: number;
-  idNode1: number;
-  idElementNode2: number;
-  idNode2: number;
-  margins: {
-    start: number;
-    center: number;
-    end: number;
-  };
-}
-
-export interface SmrlFile {
-  header: SmrlHeader;
-  data: Array<SmrlElement | SmrlConnector>;
 }

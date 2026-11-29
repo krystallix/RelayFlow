@@ -24,5 +24,5 @@
          </frame>
       </frames>
    </metadata>
-   <path id="mainPath" style="fill:#ffffff;stroke:#ffffff;stroke-width:2;stroke-dasharray:none" d="m 17.5,110 h 25 M 24,120 H 36 M 5,100 h 50 m -25,0 V 0" inkscape:label="mainPath" />
+   <path id="mainPath" style="fill:#ffffff;stroke:#ffffff;stroke-width:3;stroke-dasharray:none" d="m 17.5,110 h 25 M 24,120 H 36 M 5,100 h 50 m -25,0 V 0" inkscape:label="mainPath" />
 </svg>

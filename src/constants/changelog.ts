@@ -16,10 +16,55 @@ export interface ChangelogRelease {
   items: ChangelogItem[];
 }
 
-export const CURRENT_CHANGELOG_VERSION = "1.2.0";
+export const CURRENT_CHANGELOG_VERSION = "1.3.0";
 export const CHANGELOG_STORAGE_KEY = "relayflow_seen_changelog_version";
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "1.3.0",
+    date: "2026-11-29",
+    title: {
+      en: "Studio UI Redesign, Live Control Panel & Direct Wire Dragging",
+      id: "Redesign UI Studio, Live Control Panel & Geser Kabel Langsung",
+    },
+    items: [
+      {
+        type: "added",
+        en: "World-space Live Control Panel frame on the canvas (dashed border) displaying MCBs, switches, relay/timer coils, lamps, and motors (max 5 per row) with click-to-toggle simulation",
+        id: "Live Control Panel ber-border putus-putus langsung di kanvas yang menampilkan MCB, switch, koil/relay, lampu, dan motor (maks. 5 per baris) dengan klik-toggle saat simulasi",
+      },
+      {
+        type: "added",
+        en: "CAD Status Footer bar with live cursor coordinates, grid/snap status, icon-only canvas controls (Zoom to Fit, Page View, Probe HUD, Mini-Map), and Zoom controls",
+        id: "Status Footer CAD dengan koordinat kursor real-time, status grid/snap, kontrol kanvas icon-only (Zoom to Fit, Page View, Probe HUD, Mini-Map), serta kontrol Zoom",
+      },
+      {
+        type: "added",
+        en: "Direct perpendicular wire segment dragging (horizontal segments move up/down, vertical move left/right) while keeping endpoints bound",
+        id: "Geser segmen kabel secara langsung (horizontal atas/bawah, vertikal kanan/kiri) dengan ujung kabel tetap terikat ke pin/sambungan",
+      },
+      {
+        type: "improved",
+        en: "Redesigned monochrome Top Navbar (File & Help menus, Open Project modal, removed legacy .smrl format) and clean monochrome What's New modal",
+        id: "Redesign Top Navbar monochrome (menu File & Help, modal Open Project, penghapusan format legacy .smrl) serta modal What's New monochrome yang lebih bersih",
+      },
+      {
+        type: "improved",
+        en: "Standardized 3px symbol & minimum wire stroke weight, 13px default typography, stepper arrows with live render in View Preferences, and category-based default component orientations",
+        id: "Standarisasi garis simbol & minimum kabel 3px, default teks 13px, tombol panah atas/bawah + live render di View Preferences, serta arah default komponen per kategori",
+      },
+      {
+        type: "improved",
+        en: "Categorized Telemetry (collapsed by default with bold comments), full BOM Summary details for all component types in ID (Comment) format, and Duplicate action in selection popovers",
+        id: "Pengelompokan kategori Telemetri (default tertutup dengan komentar tebal), detail BOM Summary untuk semua komponen berformat ID (Comment), dan tombol Duplicate di popover seleksi",
+      },
+      {
+        type: "fixed",
+        en: "Wire-to-wire tap connections now attach at the exact clicked point, Ctrl+Scroll zoom steps smoothly across all mice, and port-aware component tags & wire labels no longer overlap",
+        id: "Sambungan kabel ke tengah kabel kini menempel persis di titik klik, zoom Ctrl+Scroll lebih halus di semua mouse, serta penempatan tag komponen & label kabel tidak lagi saling menimpa",
+      },
+    ],
+  },
   {
     version: "1.2.0",
     date: "2026-11-24",
@@ -45,8 +90,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       },
       {
         type: "added",
-        en: "Strict View-Only share link mode (blocks Fork, Select/Copy/Paste, and raw .rflow/.smrl export) with owner-only Open in Editor",
-        id: "Mode View-Only ketat pada link share (blokir Fork, Select/Copy/Paste, dan export raw .rflow/.smrl) serta tombol Buka di Editor khusus pemilik",
+        en: "Strict View-Only share link mode (blocks Fork, Select/Copy/Paste, and raw .rflow export) with owner-only Open in Editor",
+        id: "Mode View-Only ketat pada link share (blokir Fork, Select/Copy/Paste, dan export raw .rflow) serta tombol Buka di Editor khusus pemilik",
       },
       {
         type: "added",

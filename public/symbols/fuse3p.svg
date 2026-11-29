@@ -32,6 +32,6 @@
          <contact id="2" nodeId1="4" nodeId2="5" type="no" enableFrames="1,0" />
       </contacts>
    </metadata>
-   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:2" inkscape:label="mainPath1" d="m 22.499995,45.000001 h 15 V 75 h -15 z M 29.999995,0 V 120 M 82.660991,45.000001 h 15 V 75 h -15 z M 90.160991,0 V 120 M 142.5,45.000001 h 15 V 75 h -15 z M 150,0 v 120" />
-   <path id="mainPath2" style="display:none;fill:none;stroke:#800000;stroke-width:2" inkscape:label="mainPath2" d="M 29.999995,120 V 68.566693 m -7.5,-23.566692 h 15 V 75 h -15 z M 29.999995,0 V 52.679974 M 90.160991,120 V 68.566693 m -7.5,-23.566692 h 15 V 75 h -15 z M 90.160991,0 V 52.679974 M 150,120 V 68.566693 m -7.5,-23.566692 h 15 V 75 h -15 z M 150,0 v 52.679974" />
+   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:3" inkscape:label="mainPath1" d="m 22.499995,45.000001 h 15 V 75 h -15 z M 29.999995,0 V 120 M 82.660991,45.000001 h 15 V 75 h -15 z M 90.160991,0 V 120 M 142.5,45.000001 h 15 V 75 h -15 z M 150,0 v 120" />
+   <path id="mainPath2" style="display:none;fill:none;stroke:#800000;stroke-width:3" inkscape:label="mainPath2" d="M 29.999995,120 V 68.566693 m -7.5,-23.566692 h 15 V 75 h -15 z M 29.999995,0 V 52.679974 M 90.160991,120 V 68.566693 m -7.5,-23.566692 h 15 V 75 h -15 z M 90.160991,0 V 52.679974 M 150,120 V 68.566693 m -7.5,-23.566692 h 15 V 75 h -15 z M 150,0 v 52.679974" />
 </svg>

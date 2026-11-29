@@ -37,13 +37,23 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
   const [activeTab, setActiveTab] = useState<"telemetry" | "bom">("telemetry");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedBom, setCopiedBom] = useState(false);
-  const [expandedBomTypes, setExpandedBomTypes] = useState<Set<string>>(() => new Set(["Relay", "Contactor"]));
+  const [collapsedBomTypes, setCollapsedBomTypes] = useState<Set<string>>(() => new Set());
+  const [expandedTelemetryCategories, setExpandedTelemetryCategories] = useState<Set<string>>(() => new Set());
 
   const toggleBomType = (type: string) => {
-    setExpandedBomTypes((prev) => {
+    setCollapsedBomTypes((prev) => {
       const next = new Set(prev);
       if (next.has(type)) next.delete(type);
       else next.add(type);
+      return next;
+    });
+  };
+
+  const toggleTelemetryCategory = (category: string) => {
+    setExpandedTelemetryCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(category)) next.delete(category);
+      else next.add(category);
       return next;
     });
   };
@@ -76,6 +86,20 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
         )
     );
   }, [hardwareItems, searchQuery]);
+
+  // Group filtered telemetry items by device category/type
+  const groupedTelemetry = useMemo(() => {
+    const map = new Map<string, typeof filteredHardware>();
+    for (const item of filteredHardware) {
+      const cat = item.type || "Other";
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat)!.push(item);
+    }
+    return Array.from(map.entries()).map(([category, items]) => ({
+      category,
+      items,
+    }));
+  }, [filteredHardware]);
 
   // Rich BOM summary with wire stats
   const bomSummary = useMemo(() => {
@@ -114,22 +138,22 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
       side="right"
       modal={false}
       widthClassName="w-full sm:w-[350px] md:w-[380px]"
-      className="bg-white text-zinc-950 border-zinc-200 dark:bg-white dark:text-zinc-950 dark:border-zinc-200 select-none pointer-events-auto"
+      className="bg-white text-zinc-950 border-zinc-200 dark:border-white/15 dark:bg-[#0a0a0a] dark:border-white/10 select-none pointer-events-auto"
     >
       <SideSheetHeader
         title={locale === "id" ? "Inspeksi Perangkat" : "Hardware Inspector"}
         onClose={() => setIsHardwareSheetOpen(false)}
-        className="py-3.5 border-zinc-100 dark:border-zinc-100"
+        className="py-3.5 border-zinc-100 dark:border-white/10 dark:border-zinc-100"
       />
 
       {/* 2. shadcn-style Tabs with Icons */}
       <div className="px-5 pt-3 pb-2 shrink-0">
-        <div className="grid grid-cols-2 p-1 rounded-lg bg-zinc-100/80 text-zinc-600 text-xs font-medium">
+        <div className="grid grid-cols-2 p-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.06] text-zinc-600 text-xs font-medium">
           <button
             onClick={() => setActiveTab("telemetry")}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
               activeTab === "telemetry"
-                ? "bg-white text-zinc-900 shadow-xs"
+                ? "bg-white text-zinc-900 shadow-xs dark:bg-white dark:text-[#0a0a0a]"
                 : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
@@ -141,7 +165,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
             onClick={() => setActiveTab("bom")}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
               activeTab === "bom"
-                ? "bg-white text-zinc-900 shadow-xs"
+                ? "bg-white text-zinc-900 shadow-xs dark:bg-white dark:text-[#0a0a0a]"
                 : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
@@ -163,7 +187,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                 placeholder={locale === "id" ? "Cari tag, nama, atau komentar..." : "Search tag, name, or comment..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9 rounded-md border border-zinc-200 bg-white pl-9 pr-8 text-xs text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-950 focus:border-zinc-950 transition-colors"
+                className="w-full h-9 rounded-md border border-zinc-200 dark:border-white/15 bg-white dark:bg-white/[0.06] pl-9 pr-8 text-xs text-zinc-900 dark:text-zinc-200 shadow-xs placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900/30 dark:focus:ring-white/30 focus:border-zinc-900 dark:focus:border-white/40 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -186,54 +210,85 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
             </div>
           </div>
 
-          {/* Clean Borderless List with Hover & Direct Click-to-Locate */}
+          {/* Categorized Borderless List with Hover & Direct Click-to-Locate */}
           <div className="flex-1 overflow-y-auto px-5 py-1">
-            {filteredHardware.length === 0 ? (
+            {groupedTelemetry.length === 0 ? (
               <div className="py-12 text-center text-xs text-zinc-400">
                 {locale === "id" ? "Tidak ada komponen" : "No devices found"}
               </div>
             ) : (
-              <div className="divide-y divide-zinc-100">
-                {filteredHardware.map((item) => {
-                  const targetNode = item.nodes[0];
+              <div className="space-y-3 py-1">
+                {groupedTelemetry.map(({ category, items }) => {
+                  const isExpanded = searchQuery.trim().length > 0 || expandedTelemetryCategories.has(category);
                   return (
-                    <div
-                      key={item.id}
-                      onClick={() => targetNode && onLocateNode?.(targetNode.id)}
-                      className="group flex items-center justify-between py-2.5 px-2 -mx-2 rounded-md text-xs hover:bg-zinc-50 cursor-pointer transition-colors"
-                      title={targetNode ? (locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas") : undefined}
-                    >
-                      {/* Left: Tag Badge, Component Type & Optional Comment */}
-                      <div className="flex items-center gap-2 min-w-0 pr-2">
-                        <span className="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-900 border border-zinc-200 group-hover:border-zinc-300 transition-colors shrink-0">
-                          {item.tag}
-                        </span>
-                        <div className="flex items-center gap-1.5 min-w-0 truncate">
-                          <span className="font-medium text-zinc-900 truncate">
-                            {item.type}
-                          </span>
-                          {item.comment && (
-                            <span className="text-[11px] text-zinc-400 truncate font-normal">
-                              · {item.comment}
-                            </span>
+                    <div key={category}>
+                      <button
+                        type="button"
+                        onClick={() => toggleTelemetryCategory(category)}
+                        className="w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-md hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {isExpanded ? (
+                            <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                           )}
-                        </div>
-                      </div>
-
-                      {/* Right: ON/OFF State */}
-                      <div className="flex items-center gap-2 shrink-0">
-                        {item.isEnergized !== undefined && (
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full font-semibold transition-colors ${
-                              item.isEnergized
-                                ? "bg-emerald-500 text-white shadow-xs"
-                                : "bg-zinc-100 text-zinc-500"
-                            }`}
-                          >
-                            {item.isEnergized ? "ON" : "OFF"}
+                          <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400 truncate">
+                            {category}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                        <span className="font-mono text-[10.5px] font-semibold text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0">
+                          {items.length}
+                        </span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="mt-0.5 divide-y divide-zinc-100 dark:divide-white/10">
+                          {items.map((item) => {
+                            const targetNode = item.nodes[0];
+                            return (
+                              <div
+                                key={item.id}
+                                onClick={() => targetNode && onLocateNode?.(targetNode.id)}
+                                className="group flex items-center justify-between py-2 px-2 -mx-2 rounded-md text-xs hover:bg-zinc-50 dark:hover:bg-white/5 cursor-pointer transition-colors"
+                                title={targetNode ? (locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas") : undefined}
+                              >
+                                {/* Left: Tag Badge, Component Type & Bold Comment */}
+                                <div className="flex items-center gap-2 min-w-0 pr-2">
+                                  <span className="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/10 text-zinc-900 dark:text-zinc-200 border border-zinc-200 dark:border-white/15 group-hover:border-zinc-300 transition-colors shrink-0">
+                                    {item.tag}
+                                  </span>
+                                  <div className="flex items-center gap-1.5 min-w-0 truncate">
+                                    <span className="font-medium text-zinc-600 dark:text-zinc-400 truncate">
+                                      {item.type}
+                                    </span>
+                                    {item.comment && (
+                                      <span className="text-[11.5px] font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                                        · {item.comment}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Right: ON/OFF State */}
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {item.isEnergized !== undefined && (
+                                    <span
+                                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold transition-colors ${
+                                        item.isEnergized
+                                          ? "bg-emerald-500 text-white shadow-xs"
+                                          : "bg-zinc-100 dark:bg-white/10 text-zinc-500"
+                                      }`}
+                                    >
+                                      {item.isEnergized ? "ON" : "OFF"}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -245,7 +300,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
         /* Bill of Materials (BOM) Tab */
         <div className="flex-1 flex flex-col min-h-0 px-5 py-3">
           {/* Actions Bar */}
-          <div className="flex items-center justify-between mb-3 pb-2 border-b border-zinc-100 shrink-0">
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-zinc-100 dark:border-white/10 shrink-0">
             <span className="text-xs text-zinc-500 font-mono">
               {bomGroups.length} {locale === "id" ? "kategori" : "categories"}
             </span>
@@ -253,10 +308,10 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={handleCopyBom}
-                className="px-2.5 py-1 rounded-md border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-800 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-white/15 bg-white hover:bg-zinc-50 dark:hover:bg-white/5 text-xs font-medium text-zinc-800 dark:text-zinc-200 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
                 title="Copy Summary"
               >
-                {copiedBom ? <Check className="w-3.5 h-3.5 text-zinc-900" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedBom ? <Check className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-200" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedBom ? "Copied" : "Copy"}</span>
               </button>
 
@@ -278,10 +333,10 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                 {locale === "id" ? "Tidak ada komponen di kanvas" : "No components on canvas"}
               </div>
             ) : (
-              <div className="divide-y divide-zinc-100">
+              <div className="divide-y divide-zinc-100 dark:divide-white/10">
                 {bomGroups.map((group) => {
                   const hasVariants = group.variants.length > 0;
-                  const isExpanded = hasVariants && expandedBomTypes.has(group.type);
+                  const isExpanded = hasVariants && !collapsedBomTypes.has(group.type);
 
                   return (
                     <div key={group.type} className="py-1">
@@ -289,7 +344,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                         type="button"
                         onClick={() => hasVariants && toggleBomType(group.type)}
                         className={`w-full flex items-center justify-between py-2 px-2 -mx-2 rounded-md transition-colors text-left ${
-                          hasVariants ? "hover:bg-zinc-50 cursor-pointer" : "cursor-default"
+                          hasVariants ? "hover:bg-zinc-50 dark:hover:bg-white/5 cursor-pointer" : "cursor-default"
                         }`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -302,36 +357,33 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                           ) : (
                             <span className="w-3.5 shrink-0" />
                           )}
-                          <span className="font-medium text-zinc-900 truncate">{group.type}</span>
+                          <span className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">{group.type}</span>
                         </div>
                         <div className="flex items-center gap-2 font-mono shrink-0 ml-2">
                           <span className="text-zinc-400">:</span>
-                          <strong className="text-zinc-950 font-bold">{group.total}</strong>
+                          <strong className="text-zinc-950 dark:text-zinc-100 font-bold">{group.total}</strong>
                         </div>
                       </button>
 
                       {/* Expanded Sub-Variants Dropdown */}
                       {isExpanded && (
-                        <div className="mt-0.5 mb-1.5 ml-4 pl-2.5 border-l border-zinc-200 space-y-1.5">
+                        <div className="mt-0.5 mb-1.5 ml-4 pl-2.5 border-l border-zinc-200 dark:border-white/15 space-y-1.5">
                           {group.variants.map((variant) => (
                             <div
                               key={variant.key}
-                              className="py-1.5 px-2 rounded-md bg-zinc-50/80 border border-zinc-100"
+                              className="py-1.5 px-2 rounded-md bg-zinc-50 dark:bg-white/[0.04] border border-zinc-100 dark:border-white/10"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-[11.5px] text-zinc-800 truncate">
+                                <span className="font-semibold text-[11.5px] text-zinc-800 dark:text-zinc-200 truncate">
                                   {variant.label}
                                 </span>
-                                <span className="font-mono text-[11px] font-bold text-zinc-900 shrink-0">
+                                <span className="font-mono text-[11px] font-bold text-zinc-900 dark:text-zinc-200 shrink-0">
                                   ×{variant.quantity}
                                 </span>
                               </div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-zinc-500">
-                                <span>{variant.description}</span>
-                                {variant.tags.length > 0 && (
-                                  <span className="font-mono text-[10px] text-zinc-400">
-                                    ({variant.tags.join(", ")})
-                                  </span>
+                                {variant.description && variant.description !== variant.label && (
+                                  <span>{variant.description}</span>
                                 )}
                                 {variant.warning && (
                                   <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-600">
@@ -340,6 +392,26 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                                   </span>
                                 )}
                               </div>
+                              {variant.items.length > 0 && (
+                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                  {variant.items.map((inst, idx) => {
+                                    const formatted = inst.comment
+                                      ? `${inst.tag} (${inst.comment})`
+                                      : inst.tag;
+                                    return (
+                                      <button
+                                        key={`${variant.key}-${inst.tag}-${idx}`}
+                                        type="button"
+                                        onClick={() => inst.nodeId !== undefined && onLocateNode?.(inst.nodeId)}
+                                        className="font-mono text-[10.5px] font-bold text-zinc-900 dark:text-zinc-100 bg-white dark:bg-white/10 border border-zinc-200/80 dark:border-white/15 px-1.5 py-0.5 rounded hover:border-zinc-400 dark:hover:border-white/30 transition-colors cursor-pointer"
+                                        title={locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas"}
+                                      >
+                                        {formatted}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -352,9 +424,9 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
           </div>
 
           {/* Footer Card */}
-          <div className="mt-3 p-3 rounded-lg border border-zinc-200 bg-zinc-50 text-xs flex items-center justify-between shrink-0">
+          <div className="mt-3 p-3 rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-white/5 text-xs flex items-center justify-between shrink-0">
             <span className="text-zinc-600 font-medium">Total Physical Devices</span>
-            <strong className="font-mono text-zinc-950 font-bold">
+            <strong className="font-mono text-zinc-950 dark:text-zinc-200 font-bold">
               {bomGroups.reduce((acc, g) => acc + g.total, 0)}
             </strong>
           </div>

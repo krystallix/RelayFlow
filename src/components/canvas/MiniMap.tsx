@@ -6,7 +6,7 @@ import { SimulationEngine } from "@/engine/SimulationEngine";
 import { ManhattanRouter } from "@/engine/router/ManhattanRouter";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import catalogData from "@/constants/components-catalog.json";
-import { MapPin, ChevronDown, ChevronUp, Maximize2 } from "lucide-react";
+import { Compass, ChevronDown, ChevronUp, Scan } from "lucide-react";
 
 const catalog = catalogData as Record<string, any>;
 
@@ -270,50 +270,52 @@ export const MiniMap: React.FC<MiniMapProps> = React.memo(({
 
   return (
     <div
-      className={`fixed bottom-16 right-3 md:bottom-14 md:right-4 z-30 flex flex-col rounded-xl border shadow-xl backdrop-blur-md transition-all overflow-hidden ${
+      className={`fixed bottom-16 right-3 md:bottom-12 md:right-4 z-30 flex flex-col rounded-2xl border backdrop-blur-md transition-all overflow-hidden ${
         isDark
-          ? "bg-[#10141e]/90 border-white/10 text-zinc-300 shadow-black/40"
-          : "bg-white/95 border-slate-200 text-slate-700 shadow-slate-300/50"
+          ? "bg-[#0e0e0e]/95 border-white/10 text-zinc-300 shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+          : "bg-white/98 border-zinc-200/85 text-zinc-700 shadow-[0_8px_28px_rgba(9,9,11,0.08)]"
       }`}
     >
       {/* Header bar with toggle and Fit-to-Center */}
       <div
         onClick={() => setIsExpanded((prev) => !prev)}
-        className={`px-2.5 py-1.5 flex items-center justify-between gap-3 cursor-pointer text-[11px] font-semibold tracking-wider uppercase select-none border-b transition-colors ${
+        className={`px-3 pt-2.5 pb-1.5 flex items-center justify-between gap-3 cursor-pointer text-[10px] font-mono font-medium tracking-[0.14em] uppercase select-none transition-colors ${
           isDark
-            ? "border-white/5 hover:bg-white/5 text-zinc-400"
-            : "border-slate-100 hover:bg-slate-50 text-slate-600"
+            ? "hover:text-zinc-200 text-zinc-400"
+            : "hover:text-zinc-700 text-zinc-400"
         }`}
       >
         <div className="flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-zinc-400" />
+          <Compass className="w-3.5 h-3.5 opacity-75" />
           <span>Navigator</span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={handleFitView}
             title="Center View on Circuit"
-            className={`p-0.5 rounded transition-colors ${
-              isDark ? "hover:bg-white/10 text-zinc-400 hover:text-zinc-200" : "hover:bg-slate-200 text-slate-500 hover:text-slate-800"
+            className={`p-1 rounded-md transition-colors cursor-pointer ${
+              isDark ? "hover:bg-white/10 text-zinc-400 hover:text-zinc-100" : "hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800"
             }`}
           >
-            <Maximize2 className="w-3 h-3" />
+            <Scan className="w-3 h-3" />
           </button>
-          {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+          <span className="p-0.5">
+            {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+          </span>
         </div>
       </div>
 
       {/* Mini-map view */}
       {isExpanded && (
-        <div className="p-1 relative">
+        <div className="px-2.5 pb-2.5 pt-0.5 relative">
           <svg
             ref={mapRef}
             width={MAP_WIDTH}
             height={MAP_HEIGHT}
             onMouseDown={handleMouseDown}
-            className={`rounded-lg cursor-crosshair select-none ${
-              isDark ? "bg-[#080a0f]" : "bg-slate-100/80"
+            className={`rounded-xl cursor-crosshair select-none ${
+              isDark ? "bg-[#141414]" : "bg-zinc-100/90"
             }`}
           >
             {/* World-to-Minimap Scaled Container */}
@@ -331,8 +333,8 @@ export const MiniMap: React.FC<MiniMapProps> = React.memo(({
                       rw.isHot
                         ? "#ef4444"
                         : isDark
-                        ? "#64748b"
-                        : "#475569"
+                        ? "#6b6b6b"
+                        : "#3d3d3d"
                     }
                     strokeWidth={rw.isHot ? 2 : 1.4}
                     strokeLinecap="round"
@@ -344,7 +346,7 @@ export const MiniMap: React.FC<MiniMapProps> = React.memo(({
                       cx={rw.tapPoint.x}
                       cy={rw.tapPoint.y}
                       r={Math.max(4, 2.5 / scale)}
-                      fill={rw.isHot ? "#ef4444" : isDark ? "#cbd5e1" : "#1e293b"}
+                      fill={rw.isHot ? "#ef4444" : isDark ? "#d4d4d4" : "#171717"}
                     />
                   )}
                 </g>
@@ -367,7 +369,7 @@ export const MiniMap: React.FC<MiniMapProps> = React.memo(({
                       cx={node.position.x}
                       cy={node.position.y}
                       r={Math.max(4, 2.5 / scale)}
-                      fill={isEnergized ? "#ef4444" : isDark ? "#cbd5e1" : "#1e293b"}
+                      fill={isEnergized ? "#ef4444" : isDark ? "#d4d4d4" : "#171717"}
                     />
                   );
                 }
@@ -375,16 +377,16 @@ export const MiniMap: React.FC<MiniMapProps> = React.memo(({
                 const strokeColor = isEnergized
                   ? "#ef4444"
                   : isDark
-                  ? "#475569"
-                  : "#94a3b8";
+                  ? "#3d3d3d"
+                  : "#8c8c8c";
 
                 const fillColor = isEnergized
                   ? isDark
                     ? "rgba(239, 68, 68, 0.35)"
                     : "rgba(239, 68, 68, 0.25)"
                   : isDark
-                  ? "#1e293b"
-                  : "#e2e8f0";
+                  ? "#171717"
+                  : "#e5e5e5";
 
                 return (
                   <g

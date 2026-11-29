@@ -12,13 +12,13 @@ import {
   RotateCcw,
   FlipHorizontal2,
   FlipVertical2,
-  Copy,
+  CopyPlus,
   Trash2,
-  Check,
 } from "lucide-react";
 import { CircuitNode } from "@/engine/types";
 import catalogData from "@/constants/components-catalog.json";
 import { useCircuitStore } from "@/store/useCircuitStore";
+import { useModifierKey } from "@/utils/platform";
 
 const catalog = catalogData as Record<string, any>;
 
@@ -30,7 +30,7 @@ interface MultiNodePopoverProps {
   onRotateLeft: () => void;
   onFlipHorizontal?: () => void;
   onFlipVertical?: () => void;
-  onCopy: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }
 
@@ -42,21 +42,19 @@ export const MultiNodePopover: React.FC<MultiNodePopoverProps> = ({
   onRotateLeft,
   onFlipHorizontal,
   onFlipVertical,
-  onCopy,
+  onDuplicate,
   onDelete,
 }) => {
-  const [copied, setCopied] = useState(false);
   const [showAlignSubmenu, setShowAlignSubmenu] = useState(false);
+  const modKey = useModifierKey();
 
   const updateNodesPositions = useCircuitStore((state) => state.updateNodesPositions);
 
   const count = selectedNodes.length;
 
-  const handleCopy = (e: React.MouseEvent) => {
+  const handleDuplicate = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onCopy();
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
+    onDuplicate();
   };
 
   // Align Vertical (Left, Center X, Right)
@@ -172,7 +170,7 @@ export const MultiNodePopover: React.FC<MultiNodePopoverProps> = ({
       onClick={(e) => e.stopPropagation()}
       className={`relative flex flex-col rounded-2xl border shadow-2xl backdrop-blur-xl animate-in zoom-in-95 duration-150 select-none z-50 ${
         isDark
-          ? "bg-[#11141e]/95 border-white/15 text-zinc-300 shadow-black/80"
+          ? "bg-[#101010]/95 border-white/15 text-zinc-300 shadow-black/80"
           : "bg-white/95 border-slate-200 text-slate-700 shadow-slate-300"
       }`}
     >
@@ -263,16 +261,17 @@ export const MultiNodePopover: React.FC<MultiNodePopoverProps> = ({
           </button>
         )}
 
-        {/* COPY */}
+        {/* DUPLICATE */}
         <button
           type="button"
-          onClick={handleCopy}
-          title="Copy Selected Components"
+          onClick={handleDuplicate}
+          title={`Duplicate Selection (${modKey}+D)`}
+          aria-label="Duplicate"
           className={`p-1.5 rounded-xl transition-all hover:scale-105 active:scale-95 cursor-pointer ${
             isDark ? "hover:bg-white/10 hover:text-white text-zinc-300" : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
           }`}
         >
-          {copied ? <Check className="w-4 h-4 text-zinc-100" /> : <Copy className="w-4 h-4" />}
+          <CopyPlus className="w-4 h-4" />
         </button>
 
         {/* DELETE */}

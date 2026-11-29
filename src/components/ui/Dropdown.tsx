@@ -30,7 +30,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: PointerEvent | MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         onClose();
       }
@@ -38,10 +38,10 @@ export const Dropdown: React.FC<DropdownProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside, true);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside, true);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -54,7 +54,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           className={cn(
             "absolute top-full mt-1.5 rounded-xl border p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100",
             "bg-white border-slate-200 text-slate-700",
-            "dark:bg-[#161a23] dark:border-white/15 dark:text-zinc-200",
+            "dark:bg-[#121212] dark:border-white/15 dark:text-zinc-200",
             align === "right" ? "right-0" : "left-0",
             widthClassName
           )}
@@ -148,7 +148,7 @@ export const DropdownSubmenu: React.FC<DropdownSubmenuProps> = ({
         className={cn(
           "rounded-xl border p-1 shadow-2xl",
           "bg-white border-slate-200 text-slate-700",
-          "dark:bg-[#161a23] dark:border-white/15 dark:text-zinc-200"
+          "dark:bg-[#121212] dark:border-white/15 dark:text-zinc-200"
         )}
       >
         {children}

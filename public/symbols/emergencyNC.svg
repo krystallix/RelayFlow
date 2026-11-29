@@ -90,12 +90,12 @@
   </metadata>
   <path
      id="mainPath1"
-     style="fill:none;stroke:#ffffff;stroke-width:2"
+     style="fill:none;stroke:#ffffff;stroke-width:3"
      inkscape:label="mainPath1"
      d="m 60,60 h 5 m -12.999999,0 h 5 m -12.999815,-2e-6 h 5.000003 m -13.000003,0 h 5 m -13,0 h 5 m -12.999999,0 h 5 M 78,42 H 60 V 0 M 75,36 60,84 v 36 M 20.000374,49.999998 a 10,10 0 0 0 -9.999999,10 10,10 0 0 0 9.999999,10 z" />
   <path
      id="mainPath2"
-     style="display:none;fill:none;stroke:#800000;stroke-width:2"
+     style="display:none;fill:none;stroke:#800000;stroke-width:3"
      d="m 26.250372,49.999994 v 20 a 10,10 0 0 1 -10,-10 10,10 0 0 1 10,-10 z m 39.999626,10.000002 h 5 m -12.999999,0 h 5 m -12.999815,-2e-6 h 5.000003 m -13.000003,0 h 5 m -13,0 h 5 m -12.999999,0 h 5 M 78,42 H 60 V 0 M 86.999999,40 60,84 v 36"
      inkscape:label="mainPath2" />
 </svg>

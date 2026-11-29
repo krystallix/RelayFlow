@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { Clock } from "lucide-react";
+import { Clock, Lock } from "lucide-react";
 import { CircuitNode } from "@/engine/types";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import catalogData from "@/constants/components-catalog.json";
@@ -46,6 +46,7 @@ function areNodePropsEqual(prev: FlowNodeProps, next: FlowNodeProps): boolean {
     if (prev.node.tagVisibility !== next.node.tagVisibility) return false;
     if (prev.node.lampColor !== next.node.lampColor) return false;
     if (prev.node.buttonColor !== next.node.buttonColor) return false;
+    if (prev.node.locked !== next.node.locked) return false;
   }
   if (prev.isSelected !== next.isSelected) return false;
   if (prev.pairedCount !== next.pairedCount) return false;
@@ -221,38 +222,63 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
   const showComment = !isTextSymbol && ((Boolean(node.comment) && showCommentText) || Boolean(isEditingComment));
   const hasLabel = showTag || showComment || isTimer || (!isTextSymbol && Boolean(isEditingComment));
 
-  // Smart CAD label placement:
-  // - For vertical symbols (rotation 0°/180°), ports are top & bottom. Place label on RIGHT (or LEFT if right ports).
-  // - For horizontal symbols (rotation 90°/270°), ports are left & right. Place label centered ABOVE the rotated symbol.
-  // This guarantees ZERO collisions with symbol graphic, wires, or adjacent components!
+  // Port-aware label placement so tags never overlap wires or sit behind adjacent components:
+  // - Vertical components (top & bottom ports): place to the side (right, or left if right has a port)
+  // - Bottom-free components (motors, GND/negative rails): place directly below
+  // - Top-free components (+24V / L1 power rails pointing down): place directly above
+  // - Horizontal components (left/right ports): place directly above
+  const hasTopPort = transformedPorts.some((p: any) => p.y < height * 0.25);
+  const hasBottomPort = transformedPorts.some((p: any) => p.y > height * 0.75);
+  const hasLeftPort = transformedPorts.some((p: any) => p.x < width * 0.25);
+  const hasRightPort = transformedPorts.some((p: any) => p.x > width * 0.75);
+
   let labelStyle: React.CSSProperties = {};
   let labelContainerClass = "";
 
-  if (isHorizontal) {
-    const visualHalfHeight = width / 2;
-    const visualTop = height / 2 - visualHalfHeight;
-    const topPos = Math.min(-14, visualTop - 26);
+  if (isMotor || (hasTopPort && !hasBottomPort)) {
     labelStyle = {
-      top: `${topPos}px`,
+      top: `${height + 6}px`,
+      left: "50%",
+      transform: "translateX(-50%)",
+    };
+    labelContainerClass = "items-center text-center";
+  } else if (hasBottomPort && !hasTopPort) {
+    labelStyle = {
+      bottom: `${height + 6}px`,
+      left: "50%",
+      transform: "translateX(-50%)",
+    };
+    labelContainerClass = "items-center text-center";
+  } else if (hasTopPort && hasBottomPort) {
+    if (hasRightPort && !hasLeftPort) {
+      labelStyle = {
+        right: `${width + 8}px`,
+        top: "50%",
+        transform: "translateY(-50%)",
+      };
+      labelContainerClass = "items-end text-right";
+    } else {
+      labelStyle = {
+        left: `${width + 8}px`,
+        top: "50%",
+        transform: "translateY(-50%)",
+      };
+      labelContainerClass = "items-start text-left";
+    }
+  } else if (hasLeftPort || hasRightPort) {
+    labelStyle = {
+      bottom: `${height + 6}px`,
       left: "50%",
       transform: "translateX(-50%)",
     };
     labelContainerClass = "items-center text-center";
   } else {
-    const hasRightPorts = transformedPorts.some((p: any) => p.x >= width - 15);
-    if (!hasRightPorts) {
-      labelStyle = {
-        left: `calc(100% + 10px)`,
-        top: `${Math.max(10, Math.min(22, height * 0.15))}px`,
-      };
-      labelContainerClass = "items-start text-left";
-    } else {
-      labelStyle = {
-        right: `calc(100% + 10px)`,
-        top: `${Math.max(10, Math.min(22, height * 0.15))}px`,
-      };
-      labelContainerClass = "items-end text-right";
-    }
+    labelStyle = {
+      top: `${height + 6}px`,
+      left: "50%",
+      transform: "translateX(-50%)",
+    };
+    labelContainerClass = "items-center text-center";
   }
 
   // Cross-reference: count of other components that share the same tag
@@ -354,34 +380,78 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
         onContextMenu?.(node, e);
       }}
       className={`absolute select-none group ${
+        isSelected ? "z-40" : "z-10"
+      } ${
         isInteractive
           ? "cursor-pointer"
-          : isSimulating || isReadOnlyViewer
+          : isSimulating || isReadOnlyViewer || node.locked
           ? "cursor-default"
           : "cursor-grab active:cursor-grabbing"
       }`}
     >
-      {/* Selection & Hover highlight box (zero layout shift, no jitter/shake) */}
+      {/* Selection & Hover highlight box (CAD dashed box + 4 corner handles + floating dark identity pill) */}
       {!isReadOnlyViewer && (
         <div
-          className={`absolute inset-0 pointer-events-none rounded-sm transition-colors duration-100 ${
+          className={`absolute inset-0 pointer-events-none rounded-[2px] transition-colors duration-100 ${
             isSelected
-              ? "border border-dashed border-amber-400/80 bg-amber-500/[0.04]"
-              : "group-hover:border group-hover:border-dashed group-hover:border-amber-400/40"
+              ? "z-40 border-[1.5px] border-dashed border-zinc-900 dark:border-white/90 bg-zinc-900/[0.015] dark:bg-white/[0.025]"
+              : "z-0 group-hover:border group-hover:border-dashed group-hover:border-zinc-400/70 dark:group-hover:border-white/25"
           }`}
-        />
+        >
+          {isSelected && (
+            <>
+              {/* 4 Square CAD Corner Handles */}
+              <span className="absolute -top-[4px] -left-[4px] w-[7px] h-[7px] bg-white dark:bg-[#070707] border-[1.5px] border-zinc-900 dark:border-white rounded-[1px]" />
+              <span className="absolute -top-[4px] -right-[4px] w-[7px] h-[7px] bg-white dark:bg-[#070707] border-[1.5px] border-zinc-900 dark:border-white rounded-[1px]" />
+              <span className="absolute -bottom-[4px] -left-[4px] w-[7px] h-[7px] bg-white dark:bg-[#070707] border-[1.5px] border-zinc-900 dark:border-white rounded-[1px]" />
+              <span className="absolute -bottom-[4px] -right-[4px] w-[7px] h-[7px] bg-white dark:bg-[#070707] border-[1.5px] border-zinc-900 dark:border-white rounded-[1px]" />
+
+              {/* Floating High-Contrast Identity Pill above bounding box (e.g. COIL · K1) */}
+              <div
+                className={`absolute -top-7 left-0 z-50 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] font-mono text-[10px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap shadow-sm ${
+                  isDark
+                    ? "bg-white text-zinc-950"
+                    : "bg-zinc-950 text-white"
+                }`}
+              >
+                <span>{(comp?.name || node.category || "NODE").toUpperCase()}</span>
+                {node.tag && (
+                  <>
+                    <span className="opacity-45">·</span>
+                    <span>{node.tag}</span>
+                  </>
+                )}
+                {node.locked && <Lock className="w-2.5 h-2.5 ml-0.5 opacity-80" />}
+              </div>
+            </>
+          )}
+        </div>
       )}
 
-      {/* Schematic Annotation Label (Tag & Comment & Timer - Simurelay CAD Style) */}
+      {/* Subtle Lock Indicator when locked but not selected */}
+      {!isReadOnlyViewer && node.locked && !isSelected && (
+        <div
+          className={`absolute -top-2 -right-2 z-20 p-0.5 rounded border pointer-events-none ${
+            isDark
+              ? "bg-[#0f0f0f]/90 border-white/15 text-zinc-400"
+              : "bg-white/95 border-zinc-200 text-zinc-500 shadow-2xs"
+          }`}
+          title="Locked"
+        >
+          <Lock className="w-2.5 h-2.5" />
+        </div>
+      )}
+
+      {/* Schematic Annotation Label (Tag & Comment & Timer - Clean IEC CAD Style) */}
       {hasLabel && (
         <div
           style={labelStyle}
-          className={`absolute flex flex-col gap-0.5 pointer-events-none select-none text-xs font-mono whitespace-nowrap z-20 px-1.5 py-0.5 rounded-md transition-colors ${
+          className={`absolute flex flex-col gap-[1px] pointer-events-none select-none font-mono whitespace-nowrap z-30 px-1.5 py-[1px] rounded-[4px] transition-colors ${
             !highContrastBadges
               ? "bg-transparent border-transparent shadow-none"
               : isDark
-              ? "bg-[#090b10]/95 border border-white/10 shadow-xs"
-              : "bg-white/95 border border-slate-200 shadow-xs"
+              ? "bg-[#0d0d0d]/90 border border-white/10"
+              : "bg-zinc-100/90 border border-zinc-200/70"
           } ${labelContainerClass}`}
         >
           {/* Tag & Cross-reference row */}
@@ -389,8 +459,8 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
             <div className="flex items-center gap-1.5">
               {showTag && (
                 <span
-                  style={{ fontSize: `${typeof componentTagSize === "number" ? componentTagSize : 12}px` }}
-                  className={`font-bold tracking-tight ${isDark ? "text-amber-400" : "text-amber-600"}`}
+                  style={{ fontSize: `${typeof componentTagSize === "number" ? componentTagSize : 13}px` }}
+                  className={`font-mono font-medium tracking-tight ${isDark ? "text-zinc-400" : "text-zinc-500"}`}
                 >
                   {node.tag}
                 </span>
@@ -420,7 +490,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
               ref={commentInputRef}
               type="text"
               value={commentEditValue}
-              style={{ fontSize: `${typeof commentTextSize === "number" ? commentTextSize : 10}px` }}
+              style={{ fontSize: `${typeof commentTextSize === "number" ? commentTextSize : 13}px` }}
               onChange={(e) => setCommentEditValue(e.target.value)}
               onKeyDown={(e) => {
                 e.stopPropagation();
@@ -446,7 +516,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
             />
           ) : showComment ? (
             <span
-              style={{ fontSize: `${typeof commentTextSize === "number" ? commentTextSize : 10}px` }}
+              style={{ fontSize: `${typeof commentTextSize === "number" ? commentTextSize : 13}px` }}
               onDoubleClick={(e) => {
                 e.stopPropagation();
                 if (!isSimulating && onStartEditComment) {
@@ -554,20 +624,20 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                     accentColor: "#60a5fa",
                   },
                   white: {
-                    capFill: "#f8fafc",
-                    capStroke: "#cbd5e1",
-                    pressedFill: "#cbd5e1",
-                    pressedStroke: "#94a3b8",
-                    pipColor: "#0f172a",
+                    capFill: "#f4f4f4",
+                    capStroke: "#d4d4d4",
+                    pressedFill: "#d4d4d4",
+                    pressedStroke: "#8c8c8c",
+                    pipColor: "#0f0f0f",
                     accentColor: "#ffffff",
                   },
                   black: {
-                    capFill: isDark ? "#27272a" : "#334155",
-                    capStroke: isDark ? "#52525b" : "#1e293b",
-                    pressedFill: isDark ? "#18181b" : "#0f172a",
-                    pressedStroke: isDark ? "#3f3f46" : "#020617",
+                    capFill: isDark ? "#262626" : "#262626",
+                    capStroke: isDark ? "#5c5c5c" : "#171717",
+                    pressedFill: isDark ? "#141414" : "#0f0f0f",
+                    pressedStroke: isDark ? "#3d3d3d" : "#060606",
                     pipColor: "#ffffff",
-                    accentColor: "#94a3b8",
+                    accentColor: "#8c8c8c",
                   },
                 };
 
@@ -582,8 +652,8 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                         cx="26"
                         cy="26"
                         r="23"
-                        fill={isDark ? "#18181b" : "#f8fafc"}
-                        stroke={isLatched ? pal.accentColor : (isDark ? "#3f3f46" : "#cbd5e1")}
+                        fill={isDark ? "#141414" : "#f4f4f4"}
+                        stroke={isLatched ? pal.accentColor : (isDark ? "#3d3d3d" : "#d4d4d4")}
                         strokeWidth={isLatched ? "2" : "1.5"}
                         className="transition-colors duration-200"
                       />
@@ -593,7 +663,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                         y1="12"
                         x2="16"
                         y2="16"
-                        stroke={!isLatched ? (isDark ? "#e4e4e7" : "#0f172a") : (isDark ? "#52525b" : "#94a3b8")}
+                        stroke={!isLatched ? (isDark ? "#e4e4e7" : "#0f0f0f") : (isDark ? "#5c5c5c" : "#8c8c8c")}
                         strokeWidth="2"
                         strokeLinecap="round"
                         className="transition-colors duration-200"
@@ -603,7 +673,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                         y1="12"
                         x2="36"
                         y2="16"
-                        stroke={isLatched ? pal.accentColor : (isDark ? "#52525b" : "#94a3b8")}
+                        stroke={isLatched ? pal.accentColor : (isDark ? "#5c5c5c" : "#8c8c8c")}
                         strokeWidth={isLatched ? "2.5" : "1.5"}
                         strokeLinecap="round"
                         className="transition-colors duration-200"
@@ -613,7 +683,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                         cx="40"
                         cy="12"
                         r={isLatched ? 3 : 2}
-                        fill={isLatched ? pal.accentColor : (isDark ? "#27272a" : "#cbd5e1")}
+                        fill={isLatched ? pal.accentColor : (isDark ? "#262626" : "#d4d4d4")}
                         className="transition-all duration-200"
                       />
                       {/* Center Rotary Knob Body */}
@@ -659,8 +729,8 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                       cx="26"
                       cy="26"
                       r="23"
-                      fill={isPressed ? (isDark ? "#09090b" : "#cbd5e1") : (isDark ? "#18181b" : "#f1f5f9")}
-                      stroke={isPressed ? pal.accentColor : (isDark ? "#52525b" : "#94a3b8")}
+                      fill={isPressed ? (isDark ? "#09090b" : "#d4d4d4") : (isDark ? "#141414" : "#f0f0f0")}
+                      stroke={isPressed ? pal.accentColor : (isDark ? "#5c5c5c" : "#8c8c8c")}
                       strokeWidth={isPressed ? "2.5" : "1.5"}
                       className="transition-all duration-75"
                     />
@@ -731,12 +801,12 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                     markOff: isDark ? "#1d4ed8" : "#60a5fa",
                   },
                   white: {
-                    onFill: "#f8fafc",
-                    onStroke: "#cbd5e1",
-                    offFill: isDark ? "#27272a" : "#f1f5f9",
-                    offStroke: isDark ? "#52525b" : "#cbd5e1",
-                    markOn: "#0f172a",
-                    markOff: isDark ? "#71717a" : "#94a3b8",
+                    onFill: "#f4f4f4",
+                    onStroke: "#d4d4d4",
+                    offFill: isDark ? "#262626" : "#f0f0f0",
+                    offStroke: isDark ? "#5c5c5c" : "#d4d4d4",
+                    markOn: "#0f0f0f",
+                    markOff: isDark ? "#71717a" : "#8c8c8c",
                   },
                 };
 
@@ -749,8 +819,8 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
                       cx="26"
                       cy="26"
                       r="23"
-                      fill={isDark ? "#18181b" : "#f1f5f9"}
-                      stroke={isLit ? current.onStroke : (isDark ? "#52525b" : "#94a3b8")}
+                      fill={isDark ? "#141414" : "#f0f0f0"}
+                      stroke={isLit ? current.onStroke : (isDark ? "#5c5c5c" : "#8c8c8c")}
                       strokeWidth={isLit ? "2" : "1.5"}
                       className="transition-colors duration-150"
                     />
@@ -1004,18 +1074,18 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
 
             {/* Terminal Tag Tooltip on Direct Port Hover or Always visible */}
             <span
-              className={`absolute ${showTerminalPinsAlways ? "opacity-100" : "opacity-0 group-hover/port:opacity-100"} text-[9px] font-mono px-1 py-0.5 rounded border whitespace-nowrap pointer-events-none transition-opacity z-30 ${
+              className={`absolute ${showTerminalPinsAlways ? "opacity-100" : "opacity-0 group-hover/port:opacity-100"} text-[9.5px] font-mono font-medium px-1 py-[0.5px] rounded-[3px] whitespace-nowrap pointer-events-none transition-opacity z-30 ${
                 transformed.y <= 15
-                  ? "bottom-full mb-1.5 left-1/2 -translate-x-1/2"
+                  ? "bottom-full mb-1 left-1/2 -translate-x-1/2"
                   : transformed.y >= height - 15
-                  ? "top-full mt-1.5 left-1/2 -translate-x-1/2"
+                  ? "top-full mt-1 left-1/2 -translate-x-1/2"
                   : transformed.x <= 15
-                  ? "right-full mr-1.5 top-1/2 -translate-y-1/2"
-                  : "left-full ml-1.5 top-1/2 -translate-y-1/2"
+                  ? "right-full mr-1 top-1/2 -translate-y-1/2"
+                  : "left-full ml-1 top-1/2 -translate-y-1/2"
               } ${
                 isDark
-                  ? "bg-black/95 text-amber-300 border-amber-500/40 shadow-lg"
-                  : "bg-white text-slate-800 border-slate-300 shadow-md"
+                  ? "bg-[#070707]/85 text-zinc-400"
+                  : "bg-white/85 text-zinc-400"
               }`}
             >
               {transformed.tag || transformed.id}

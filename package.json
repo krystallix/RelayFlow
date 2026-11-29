@@ -1,7 +1,7 @@
 {
   "name": "relayflow",
   "version": "1.0.0",
-  "description": "Next.js Web Relay Simulator with native .rflow and .smrl support",
+  "description": "Next.js Web Relay Simulator with native .rflow support",
   "type": "module",
   "scripts": {
     "dev": "next dev",

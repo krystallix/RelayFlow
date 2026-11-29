@@ -1,0 +1,2064 @@
+{
+  "format": "relayflow",
+  "version": "1.0.0",
+  "metadata": {
+    "title": "DOL Starter Example",
+    "createdAt": "2025-07-08T03:03:42.450232",
+    "updatedAt": "2026-11-29T06:57:04.894Z",
+    "author": "RelayFlow",
+    "description": "Direct-On-Line (DOL) Motor Starter example circuit"
+  },
+  "settings": {
+    "gridSize": 30,
+    "wireRouting": "orthogonal",
+    "theme": "dark"
+  },
+  "nodes": [
+    {
+      "id": 0,
+      "componentId": "sourceN",
+      "name": "Power Phase N",
+      "category": "sources",
+      "tag": null,
+      "comment": null,
+      "position": {
+        "x": 240,
+        "y": 180
+      },
+      "rotation": 2,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 1,
+      "componentId": "sourceL1L2L3",
+      "name": "Power Phase L1L2L3",
+      "category": "sources",
+      "tag": null,
+      "comment": "main source",
+      "position": {
+        "x": 120,
+        "y": 180
+      },
+      "rotation": 2,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 2,
+      "componentId": "isolator4p",
+      "name": "Isolator 4P",
+      "category": "protections",
+      "tag": "-S1",
+      "comment": "selector",
+      "position": {
+        "x": 150,
+        "y": 390
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 7,
+      "componentId": "contactor3p",
+      "name": "Contactor 3P",
+      "category": "contactors",
+      "tag": "-KM1",
+      "comment": "reverse",
+      "position": {
+        "x": 360,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 8,
+      "componentId": "contactor3p",
+      "name": "Contactor 3P",
+      "category": "contactors",
+      "tag": "-KM2",
+      "comment": "forward",
+      "position": {
+        "x": 120,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 9,
+      "componentId": "overload3p",
+      "name": "Overload Relay 3P",
+      "category": "protections",
+      "tag": "-F1",
+      "comment": "overload",
+      "position": {
+        "x": 120,
+        "y": 1290
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 10,
+      "componentId": "breaker3p",
+      "name": "Circuit Breaker 3P",
+      "category": "protections",
+      "tag": "-Q1",
+      "comment": "MCB",
+      "position": {
+        "x": 120,
+        "y": 690
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 26,
+      "componentId": "motor3ph",
+      "name": "Three-Phase Motor",
+      "category": "motors",
+      "tag": "-M1",
+      "comment": "motor",
+      "position": {
+        "x": 120,
+        "y": 1560
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 30,
+      "componentId": "phaseFailure",
+      "name": "Phase Failure Relay",
+      "category": "protections",
+      "tag": "-U1",
+      "comment": "phase failure relay",
+      "position": {
+        "x": -180,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 32,
+      "componentId": "fuse1p",
+      "name": "Fuse 1P",
+      "category": "protections",
+      "tag": "-FU1",
+      "comment": null,
+      "position": {
+        "x": -240,
+        "y": 780
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 33,
+      "componentId": "fuse1p",
+      "name": "Fuse 1P",
+      "category": "protections",
+      "tag": "-FU2",
+      "comment": null,
+      "position": {
+        "x": -180,
+        "y": 780
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 34,
+      "componentId": "fuse1p",
+      "name": "Fuse 1P",
+      "category": "protections",
+      "tag": "-FU3",
+      "comment": null,
+      "position": {
+        "x": -120,
+        "y": 780
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 41,
+      "componentId": "tmBreaker2p",
+      "name": "Thermal-Magnetic Circuit Breaker 2P",
+      "category": "protections",
+      "tag": "-Q2",
+      "comment": null,
+      "position": {
+        "x": 570,
+        "y": 750
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 42,
+      "componentId": "tmBreaker2p",
+      "name": "Thermal-Magnetic Circuit Breaker 2P",
+      "category": "protections",
+      "tag": "-Q3",
+      "comment": null,
+      "position": {
+        "x": 570,
+        "y": 390
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 43,
+      "componentId": "powerSupply2",
+      "name": "Power Supply",
+      "category": "sources",
+      "tag": "-V1",
+      "comment": "power supply",
+      "position": {
+        "x": 570,
+        "y": 570
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 50,
+      "componentId": "arrowSource",
+      "name": "Source Arrow",
+      "category": "others",
+      "tag": "-REF1",
+      "comment": null,
+      "position": {
+        "x": 600,
+        "y": 930
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 51,
+      "componentId": "arrowSource",
+      "name": "Source Arrow",
+      "category": "others",
+      "tag": "-REF2",
+      "comment": null,
+      "position": {
+        "x": 540,
+        "y": 930
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 54,
+      "componentId": "arrowDestination",
+      "name": "Destination Arrow",
+      "category": "others",
+      "tag": "-REF1",
+      "comment": "-24VDC",
+      "position": {
+        "x": 780,
+        "y": 1530
+      },
+      "rotation": 1,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 55,
+      "componentId": "arrowDestination",
+      "name": "Destination Arrow",
+      "category": "others",
+      "tag": "-REF2",
+      "comment": "+24VDC",
+      "position": {
+        "x": 780,
+        "y": 210
+      },
+      "rotation": 1,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 56,
+      "componentId": "emergencyNC",
+      "name": "Switch NC",
+      "category": "switches",
+      "tag": "-S2",
+      "comment": "emergency stop",
+      "position": {
+        "x": 870,
+        "y": 360
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 58,
+      "componentId": "contactNC",
+      "name": "Contact NC",
+      "category": "auxiliaries",
+      "tag": "-F1",
+      "comment": null,
+      "position": {
+        "x": 870,
+        "y": 540
+      },
+      "rotation": 0,
+      "frameIndex": 4,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 60,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-Q1",
+      "comment": null,
+      "position": {
+        "x": 870,
+        "y": 750
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 62,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-U1",
+      "comment": null,
+      "position": {
+        "x": 870,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 64,
+      "componentId": "coil",
+      "name": "Coil",
+      "category": "coils",
+      "tag": "-K1",
+      "comment": "general faults",
+      "position": {
+        "x": 870,
+        "y": 1380
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 67,
+      "componentId": "coil",
+      "name": "Coil",
+      "category": "coils",
+      "tag": "-K2",
+      "comment": null,
+      "position": {
+        "x": 1050,
+        "y": 1380
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 69,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-K2",
+      "comment": null,
+      "position": {
+        "x": 1050,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 71,
+      "componentId": "contactNC",
+      "name": "Contact NC",
+      "category": "auxiliaries",
+      "tag": "-K1",
+      "comment": null,
+      "position": {
+        "x": 1170,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 74,
+      "componentId": "buttonNC",
+      "name": "Push Button NC",
+      "category": "switches",
+      "tag": "-S3",
+      "comment": "faults reset",
+      "position": {
+        "x": 1050,
+        "y": 360
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 77,
+      "componentId": "coil",
+      "name": "Coil",
+      "category": "coils",
+      "tag": "-KM1",
+      "comment": null,
+      "position": {
+        "x": 1380,
+        "y": 1380
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 79,
+      "componentId": "coil",
+      "name": "Coil",
+      "category": "coils",
+      "tag": "-KM2",
+      "comment": null,
+      "position": {
+        "x": 1650,
+        "y": 1380
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 81,
+      "componentId": "contactNC",
+      "name": "Contact NC",
+      "category": "auxiliaries",
+      "tag": "-KM2",
+      "comment": null,
+      "position": {
+        "x": 1380,
+        "y": 1200
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 83,
+      "componentId": "contactNC",
+      "name": "Contact NC",
+      "category": "auxiliaries",
+      "tag": "-KM1",
+      "comment": null,
+      "position": {
+        "x": 1650,
+        "y": 1200
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 85,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-KM1",
+      "comment": null,
+      "position": {
+        "x": 1380,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 87,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-KM2",
+      "comment": null,
+      "position": {
+        "x": 1650,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 89,
+      "componentId": "buttonNO",
+      "name": "Push Button NO",
+      "category": "switches",
+      "tag": "-S4",
+      "comment": "start forward",
+      "position": {
+        "x": 1530,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 92,
+      "componentId": "buttonNO",
+      "name": "Push Button NO",
+      "category": "switches",
+      "tag": "-S5",
+      "comment": "start reverse",
+      "position": {
+        "x": 1800,
+        "y": 960
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 96,
+      "componentId": "buttonNC",
+      "name": "Push Button NC",
+      "category": "switches",
+      "tag": "-S6",
+      "comment": null,
+      "position": {
+        "x": 1380,
+        "y": 720
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 98,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-K1",
+      "comment": null,
+      "position": {
+        "x": 1380,
+        "y": 540
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 100,
+      "componentId": "contactNC",
+      "name": "Contact NC",
+      "category": "auxiliaries",
+      "tag": "-K2",
+      "comment": null,
+      "position": {
+        "x": 1380,
+        "y": 360
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 104,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-K2",
+      "comment": null,
+      "position": {
+        "x": 1950,
+        "y": 750
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 105,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-KM1",
+      "comment": null,
+      "position": {
+        "x": 2130,
+        "y": 750
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 106,
+      "componentId": "contactNO",
+      "name": "Contact NO",
+      "category": "auxiliaries",
+      "tag": "-KM2",
+      "comment": null,
+      "position": {
+        "x": 2310,
+        "y": 750
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 110,
+      "componentId": "lamp",
+      "name": "Light",
+      "category": "loads",
+      "tag": "-H1",
+      "comment": "general faults",
+      "position": {
+        "x": 1950,
+        "y": 1380
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 113,
+      "componentId": "lamp",
+      "name": "Light",
+      "category": "loads",
+      "tag": "-H2",
+      "comment": "motor on forward",
+      "position": {
+        "x": 2130,
+        "y": 1380
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 1,
+      "tagVisibility": true
+    },
+    {
+      "id": 114,
+      "componentId": "lamp",
+      "name": "Light",
+      "category": "loads",
+      "tag": "-H3",
+      "comment": "motor on reverse",
+      "position": {
+        "x": 2310,
+        "y": 1380
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 1,
+      "tagVisibility": true
+    },
+    {
+      "id": 119,
+      "componentId": "contactNC",
+      "name": "Contact NC",
+      "category": "auxiliaries",
+      "tag": "-K1",
+      "comment": null,
+      "position": {
+        "x": 1830,
+        "y": 750
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 122,
+      "componentId": "buttonNO",
+      "name": "Push Button NO",
+      "category": "switches",
+      "tag": "-S7",
+      "comment": "test lights",
+      "position": {
+        "x": 2490,
+        "y": 750
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 124,
+      "componentId": "diode",
+      "name": "Diode",
+      "category": "others",
+      "tag": "-D1",
+      "comment": null,
+      "position": {
+        "x": 2490,
+        "y": 990
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 125,
+      "componentId": "diode",
+      "name": "Diode",
+      "category": "others",
+      "tag": "-D2",
+      "comment": null,
+      "position": {
+        "x": 2580,
+        "y": 990
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 126,
+      "componentId": "diode",
+      "name": "Diode",
+      "category": "others",
+      "tag": "-D3",
+      "comment": null,
+      "position": {
+        "x": 2670,
+        "y": 990
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 133,
+      "componentId": "text",
+      "name": "Text",
+      "category": "others",
+      "tag": null,
+      "comment": null,
+      "position": {
+        "x": 1150,
+        "y": -25
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 4,
+      "tagVisibility": true
+    },
+    {
+      "id": 134,
+      "componentId": "junctionPE",
+      "name": "Connection Ground",
+      "category": "others",
+      "tag": null,
+      "comment": null,
+      "position": {
+        "x": 240,
+        "y": 1560
+      },
+      "rotation": 3,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    },
+    {
+      "id": 135,
+      "componentId": "sourceGnd",
+      "name": "Protection Earth",
+      "category": "sources",
+      "tag": null,
+      "comment": null,
+      "position": {
+        "x": 390,
+        "y": 1650
+      },
+      "rotation": 0,
+      "frameIndex": 0,
+      "isClosed": false,
+      "isEnergized": false,
+      "valueTimeOn": 0,
+      "valueTimeOff": 0,
+      "colorType": 0,
+      "tagVisibility": true
+    }
+  ],
+  "wires": [
+    {
+      "id": 3,
+      "fromNodeId": 2,
+      "fromPortId": 6,
+      "toNodeId": 0,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 4,
+      "fromNodeId": 2,
+      "fromPortId": 4,
+      "toNodeId": 1,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 5,
+      "fromNodeId": 2,
+      "fromPortId": 2,
+      "toNodeId": 1,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 6,
+      "fromNodeId": 2,
+      "fromPortId": 0,
+      "toNodeId": 1,
+      "toPortId": 2,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 11,
+      "fromNodeId": 10,
+      "fromPortId": 0,
+      "toNodeId": 2,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 12,
+      "fromNodeId": 10,
+      "fromPortId": 2,
+      "toNodeId": 2,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 13,
+      "fromNodeId": 10,
+      "fromPortId": 4,
+      "toNodeId": 2,
+      "toPortId": 5,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 14,
+      "fromNodeId": 8,
+      "fromPortId": 4,
+      "toNodeId": 10,
+      "toPortId": 5,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 15,
+      "fromNodeId": 8,
+      "fromPortId": 2,
+      "toNodeId": 10,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 16,
+      "fromNodeId": 8,
+      "fromPortId": 0,
+      "toNodeId": 10,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 17,
+      "fromNodeId": 7,
+      "fromPortId": 0,
+      "toNodeId": 8,
+      "toPortId": 4,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 18,
+      "fromNodeId": 7,
+      "fromPortId": 2,
+      "toNodeId": 8,
+      "toPortId": 2,
+      "margins": {
+        "start": 0,
+        "center": -30,
+        "end": 0
+      }
+    },
+    {
+      "id": 19,
+      "fromNodeId": 7,
+      "fromPortId": 4,
+      "toNodeId": 8,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 20,
+      "fromNodeId": 7,
+      "fromPortId": 1,
+      "toNodeId": 8,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 21,
+      "fromNodeId": 7,
+      "fromPortId": 3,
+      "toNodeId": 8,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 30,
+        "end": 0
+      }
+    },
+    {
+      "id": 22,
+      "fromNodeId": 7,
+      "fromPortId": 5,
+      "toNodeId": 8,
+      "toPortId": 5,
+      "margins": {
+        "start": 0,
+        "center": 60,
+        "end": 0
+      }
+    },
+    {
+      "id": 23,
+      "fromNodeId": 9,
+      "fromPortId": 2,
+      "toNodeId": 8,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 24,
+      "fromNodeId": 8,
+      "fromPortId": 5,
+      "toNodeId": 9,
+      "toPortId": 4,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 25,
+      "fromNodeId": 9,
+      "fromPortId": 0,
+      "toNodeId": 8,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 27,
+      "fromNodeId": 9,
+      "fromPortId": 5,
+      "toNodeId": 26,
+      "toPortId": 2,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 28,
+      "fromNodeId": 26,
+      "fromPortId": 1,
+      "toNodeId": 9,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 29,
+      "fromNodeId": 9,
+      "fromPortId": 1,
+      "toNodeId": 26,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 35,
+      "fromNodeId": 34,
+      "fromPortId": 1,
+      "toNodeId": 30,
+      "toPortId": 2,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 36,
+      "fromNodeId": 30,
+      "fromPortId": 1,
+      "toNodeId": 33,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 37,
+      "fromNodeId": 30,
+      "fromPortId": 0,
+      "toNodeId": 32,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 38,
+      "fromNodeId": 32,
+      "fromPortId": 0,
+      "toNodeId": 2,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 39,
+      "fromNodeId": 2,
+      "fromPortId": 3,
+      "toNodeId": 33,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -30,
+        "end": 0
+      }
+    },
+    {
+      "id": 40,
+      "fromNodeId": 2,
+      "fromPortId": 5,
+      "toNodeId": 34,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 44,
+      "fromNodeId": 42,
+      "fromPortId": 0,
+      "toNodeId": 2,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 90,
+        "end": 30
+      }
+    },
+    {
+      "id": 45,
+      "fromNodeId": 2,
+      "fromPortId": 7,
+      "toNodeId": 42,
+      "toPortId": 2,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": -30
+      }
+    },
+    {
+      "id": 46,
+      "fromNodeId": 43,
+      "fromPortId": 2,
+      "toNodeId": 42,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 47,
+      "fromNodeId": 43,
+      "fromPortId": 0,
+      "toNodeId": 42,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 48,
+      "fromNodeId": 41,
+      "fromPortId": 0,
+      "toNodeId": 43,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 49,
+      "fromNodeId": 41,
+      "fromPortId": 2,
+      "toNodeId": 43,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 52,
+      "fromNodeId": 51,
+      "fromPortId": 0,
+      "toNodeId": 41,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 53,
+      "fromNodeId": 50,
+      "fromPortId": 0,
+      "toNodeId": 41,
+      "toPortId": 3,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 57,
+      "fromNodeId": 56,
+      "fromPortId": 0,
+      "toNodeId": 55,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 59,
+      "fromNodeId": 58,
+      "fromPortId": 0,
+      "toNodeId": 56,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 61,
+      "fromNodeId": 60,
+      "fromPortId": 0,
+      "toNodeId": 58,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 63,
+      "fromNodeId": 62,
+      "fromPortId": 0,
+      "toNodeId": 60,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 65,
+      "fromNodeId": 64,
+      "fromPortId": 0,
+      "toNodeId": 62,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 66,
+      "fromNodeId": 64,
+      "fromPortId": 1,
+      "toNodeId": 54,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 68,
+      "fromNodeId": 54,
+      "fromPortId": 0,
+      "toNodeId": 67,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 70,
+      "fromNodeId": 69,
+      "fromPortId": 1,
+      "toNodeId": 67,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 72,
+      "fromNodeId": 71,
+      "fromPortId": 1,
+      "toNodeId": 69,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 73,
+      "fromNodeId": 69,
+      "fromPortId": 0,
+      "toNodeId": 71,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 75,
+      "fromNodeId": 74,
+      "fromPortId": 0,
+      "toNodeId": 55,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 76,
+      "fromNodeId": 74,
+      "fromPortId": 1,
+      "toNodeId": 69,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 78,
+      "fromNodeId": 54,
+      "fromPortId": 0,
+      "toNodeId": 77,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 80,
+      "fromNodeId": 79,
+      "fromPortId": 1,
+      "toNodeId": 77,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 60,
+        "end": 0
+      }
+    },
+    {
+      "id": 82,
+      "fromNodeId": 81,
+      "fromPortId": 1,
+      "toNodeId": 77,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 84,
+      "fromNodeId": 83,
+      "fromPortId": 1,
+      "toNodeId": 79,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 86,
+      "fromNodeId": 85,
+      "fromPortId": 1,
+      "toNodeId": 81,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 88,
+      "fromNodeId": 87,
+      "fromPortId": 1,
+      "toNodeId": 83,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 90,
+      "fromNodeId": 89,
+      "fromPortId": 1,
+      "toNodeId": 85,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 30,
+        "end": 0
+      }
+    },
+    {
+      "id": 91,
+      "fromNodeId": 89,
+      "fromPortId": 0,
+      "toNodeId": 85,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -30,
+        "end": 0
+      }
+    },
+    {
+      "id": 93,
+      "fromNodeId": 92,
+      "fromPortId": 1,
+      "toNodeId": 87,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 30,
+        "end": 0
+      }
+    },
+    {
+      "id": 94,
+      "fromNodeId": 87,
+      "fromPortId": 0,
+      "toNodeId": 92,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -30,
+        "end": 0
+      }
+    },
+    {
+      "id": 95,
+      "fromNodeId": 87,
+      "fromPortId": 0,
+      "toNodeId": 89,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -30,
+        "end": 0
+      }
+    },
+    {
+      "id": 97,
+      "fromNodeId": 96,
+      "fromPortId": 1,
+      "toNodeId": 85,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 99,
+      "fromNodeId": 98,
+      "fromPortId": 1,
+      "toNodeId": 96,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 102,
+      "fromNodeId": 100,
+      "fromPortId": 0,
+      "toNodeId": 74,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 103,
+      "fromNodeId": 100,
+      "fromPortId": 1,
+      "toNodeId": 98,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 107,
+      "fromNodeId": 104,
+      "fromPortId": 0,
+      "toNodeId": 105,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 108,
+      "fromNodeId": 105,
+      "fromPortId": 0,
+      "toNodeId": 106,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 109,
+      "fromNodeId": 104,
+      "fromPortId": 0,
+      "toNodeId": 100,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 111,
+      "fromNodeId": 110,
+      "fromPortId": 0,
+      "toNodeId": 104,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 112,
+      "fromNodeId": 79,
+      "fromPortId": 1,
+      "toNodeId": 110,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 60,
+        "end": 0
+      }
+    },
+    {
+      "id": 115,
+      "fromNodeId": 113,
+      "fromPortId": 1,
+      "toNodeId": 110,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 60,
+        "end": 0
+      }
+    },
+    {
+      "id": 116,
+      "fromNodeId": 114,
+      "fromPortId": 1,
+      "toNodeId": 113,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 60,
+        "end": 0
+      }
+    },
+    {
+      "id": 117,
+      "fromNodeId": 113,
+      "fromPortId": 0,
+      "toNodeId": 105,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 118,
+      "fromNodeId": 106,
+      "fromPortId": 1,
+      "toNodeId": 114,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 120,
+      "fromNodeId": 119,
+      "fromPortId": 1,
+      "toNodeId": 104,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 121,
+      "fromNodeId": 119,
+      "fromPortId": 0,
+      "toNodeId": 104,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 123,
+      "fromNodeId": 106,
+      "fromPortId": 0,
+      "toNodeId": 122,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 127,
+      "fromNodeId": 124,
+      "fromPortId": 0,
+      "toNodeId": 122,
+      "toPortId": 1,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 128,
+      "fromNodeId": 124,
+      "fromPortId": 0,
+      "toNodeId": 125,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 129,
+      "fromNodeId": 125,
+      "fromPortId": 0,
+      "toNodeId": 126,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 130,
+      "fromNodeId": 124,
+      "fromPortId": 1,
+      "toNodeId": 110,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": -60,
+        "end": 0
+      }
+    },
+    {
+      "id": 131,
+      "fromNodeId": 125,
+      "fromPortId": 1,
+      "toNodeId": 113,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": 132,
+      "fromNodeId": 126,
+      "fromPortId": 1,
+      "toNodeId": 114,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 60,
+        "end": 0
+      }
+    },
+    {
+      "id": 136,
+      "fromNodeId": 135,
+      "fromPortId": 0,
+      "toNodeId": 134,
+      "toPortId": 0,
+      "margins": {
+        "start": 0,
+        "center": 0,
+        "end": 0
+      }
+    }
+  ]
+}

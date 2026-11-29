@@ -95,7 +95,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       maxWidthClassName="max-w-[390px]"
-      className="p-7 relative dark:bg-[#11131a] dark:border-zinc-800 dark:text-zinc-100"
+      className="p-7 relative dark:bg-[#0f0f0f] dark:border-zinc-800 dark:text-zinc-100"
     >
       {/* Subtle close button */}
       <Button
@@ -159,7 +159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 disabled={isLoading}
                 className={`w-full h-10 px-4 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer shadow-xs ${
                   isDark
-                    ? "bg-[#181c26] hover:bg-[#202533] border-zinc-700/80 text-zinc-100"
+                    ? "bg-[#141414] hover:bg-[#1b1b1b] border-zinc-700/80 text-zinc-100"
                     : "bg-white hover:bg-zinc-50 border-zinc-200/90 text-zinc-900"
                 }`}
               >
@@ -182,7 +182,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 disabled={isLoading}
                 className={`w-full h-10 px-4 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer shadow-xs ${
                   isDark
-                    ? "bg-[#181c26] hover:bg-[#202533] border-zinc-700/80 text-zinc-100"
+                    ? "bg-[#141414] hover:bg-[#1b1b1b] border-zinc-700/80 text-zinc-100"
                     : "bg-white hover:bg-zinc-50 border-zinc-200/90 text-zinc-900"
                 }`}
               >
@@ -205,7 +205,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <span
                 className={`absolute px-3 text-[11px] font-normal ${
                   isDark
-                    ? "bg-[#11131a] text-zinc-500"
+                    ? "bg-[#0f0f0f] text-zinc-500"
                     : "bg-white text-zinc-400"
                 }`}
               >
@@ -235,7 +235,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               required
               className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none transition-colors ${
                 isDark
-                  ? "bg-[#161a24] border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600"
+                  ? "bg-[#121212] border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600"
                   : "bg-white border-zinc-200/90 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400"
               }`}
             />
@@ -278,7 +278,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 required
                 className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none transition-colors ${
                   isDark
-                    ? "bg-[#161a24] border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600"
+                    ? "bg-[#121212] border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600"
                     : "bg-white border-zinc-200/90 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400"
                 }`}
               />

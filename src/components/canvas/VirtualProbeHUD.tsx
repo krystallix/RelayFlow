@@ -79,7 +79,7 @@ export const VirtualProbeHUD: React.FC<VirtualProbeHUDProps> = ({
       }}
       className={`fixed z-50 pointer-events-none rounded-xl border p-2.5 shadow-2xl backdrop-blur-md transition-all duration-75 select-none ${
         isDark
-          ? "bg-[#0b0e17]/95 border-white/15 text-white shadow-black/80"
+          ? "bg-[#0b0b0b]/95 border-white/15 text-white shadow-black/80"
           : "bg-white/95 border-slate-200 text-slate-900 shadow-xl"
       }`}
     >

@@ -9,6 +9,7 @@ import { WireIntersectionResolver } from "@/engine/router/WireIntersectionResolv
 import { NodePopover } from "./NodePopover";
 import { MultiNodePopover } from "./MultiNodePopover";
 import { MiniMap } from "./MiniMap";
+import { ControlPanelBoard } from "./ControlPanelBoard";
 import { ContextMenu, ContextMenuTarget } from "./ContextMenu";
 import { VirtualProbeHUD, ProbeReading } from "./VirtualProbeHUD";
 import {
@@ -32,6 +33,8 @@ import {
   BoxSelect,
   Trash2,
   X,
+  ChevronDown,
+  Scan,
 } from "lucide-react";
 import { ManhattanRouter } from "@/engine/router/ManhattanRouter";
 import { SimulationEngine } from "@/engine/SimulationEngine";
@@ -46,6 +49,11 @@ interface FlowCanvasProps {
   setPanOffset: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>;
   setZoomScale: React.Dispatch<React.SetStateAction<number>>;
   onOpenPalette?: () => void;
+  showMiniMap?: boolean;
+  onToggleMiniMap?: () => void;
+  probeActive?: boolean;
+  onToggleProbe?: () => void;
+  onRegisterZoomToFit?: (fn: () => void) => void;
 }
 
 interface DraggingNodeState {
@@ -62,6 +70,11 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   setPanOffset,
   setZoomScale,
   onOpenPalette,
+  showMiniMap: controlledShowMiniMap,
+  onToggleMiniMap,
+  probeActive: controlledProbeActive,
+  onToggleProbe,
+  onRegisterZoomToFit,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -105,19 +118,35 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     target: ContextMenuTarget;
   } | null>(null);
 
-  // Virtual Multimeter / Voltage Probe Tool
-  const [probeActive, setProbeActive] = useState(false);
+  // Virtual Multimeter / Voltage Probe Tool (supports controlled or uncontrolled state)
+  const [internalProbeActive, setInternalProbeActive] = useState(false);
+  const probeActive = controlledProbeActive !== undefined ? controlledProbeActive : internalProbeActive;
+  const setProbeActive = (updater: boolean | ((prev: boolean) => boolean)) => {
+    if (onToggleProbe) {
+      onToggleProbe();
+    } else {
+      setInternalProbeActive(updater);
+    }
+  };
   const probeActiveRef = useRef(probeActive);
   probeActiveRef.current = probeActive;
   const [probeReading, setProbeReading] = useState<ProbeReading | null>(null);
 
-  // Mini-Map visibility (hidden by default on mobile for screen space)
-  const [showMiniMap, setShowMiniMap] = useState(false);
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth >= 768) {
-      setShowMiniMap(true);
+  // Mini-Map visibility (supports controlled or uncontrolled state)
+  const [internalShowMiniMap, setInternalShowMiniMap] = useState(false);
+  const showMiniMap = controlledShowMiniMap !== undefined ? controlledShowMiniMap : internalShowMiniMap;
+  const setShowMiniMap = (updater: boolean | ((prev: boolean) => boolean)) => {
+    if (onToggleMiniMap) {
+      onToggleMiniMap();
+    } else {
+      setInternalShowMiniMap(updater);
     }
-  }, []);
+  };
+  useEffect(() => {
+    if (controlledShowMiniMap === undefined && typeof window !== "undefined" && window.innerWidth >= 768) {
+      setInternalShowMiniMap(true);
+    }
+  }, [controlledShowMiniMap]);
 
   // Real-time Cursor Coordinates via DOM refs (zero React re-renders on mouse movement!)
   const cursorXRef = useRef<HTMLElement>(null);
@@ -237,6 +266,15 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     initialTapPoint: Point;
     targetWirePoints: Point[];
   } | null>(null);
+  const [draggingSegmentState, setDraggingSegmentState] = useState<{
+    wireId: string | number;
+    segmentIndex: number;
+    orientation: "horizontal" | "vertical";
+    initialPoints: Point[];
+    hasMoved: boolean;
+  } | null>(null);
+  const draggingSegmentRef = useRef<typeof draggingSegmentState>(null);
+  draggingSegmentRef.current = draggingSegmentState;
 
   const zoomScaleRef = useRef(zoomScale);
   zoomScaleRef.current = zoomScale;
@@ -331,6 +369,10 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
       y: cH / 2 - centerY * fitScale,
     });
   }, [nodes, containerRef, setZoomScale, setPanOffset]);
+
+  useEffect(() => {
+    onRegisterZoomToFit?.(handleZoomToFit);
+  }, [onRegisterZoomToFit, handleZoomToFit]);
 
   const handleZoomIn = () => setZoomScale((prev) => Math.min(3, prev * 1.15));
   const handleZoomOut = () => setZoomScale((prev) => Math.max(0.2, prev * 0.85));
@@ -526,7 +568,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     const initialPositions = new Map<string | number, { x: number; y: number }>();
     for (const id of targetIds) {
       const n = state.nodes.find((node) => node.id === id);
-      if (n) {
+      if (n && !n.locked) {
         initialPositions.set(id, { ...n.position });
       }
     }
@@ -541,7 +583,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   }, [screenToWorld]);
 
   const moveDraggingNode = (worldPos: { x: number; y: number }) => {
-    if (!draggingNodeState) return;
+    if (!draggingNodeState || draggingNodeState.initialPositions.size === 0) return;
 
     let dx = worldPos.x - draggingNodeState.startWorldPos.x;
     let dy = worldPos.y - draggingNodeState.startWorldPos.y;
@@ -763,6 +805,101 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     updateWireWaypoints(wireId, nextWaypoints, false);
   };
 
+  const handleStartDragSegment = useCallback(
+    (
+      wire: CircuitWire,
+      segmentIndex: number,
+      orientation: "horizontal" | "vertical",
+      points: Point[],
+      e: React.MouseEvent
+    ) => {
+      if (isReadOnlyViewer || isSimulating) return;
+      e.stopPropagation();
+      const state = {
+        wireId: wire.id,
+        segmentIndex,
+        orientation,
+        initialPoints: points.map((p) => ({ ...p })),
+        hasMoved: false,
+      };
+      draggingSegmentRef.current = state;
+      setDraggingSegmentState(state);
+    },
+    [isReadOnlyViewer, isSimulating]
+  );
+
+  const updateDraggingSegment = (worldPos: Point) => {
+    const activeSeg = draggingSegmentRef.current || draggingSegmentState;
+    if (!activeSeg) return;
+
+    const { wireId, segmentIndex, orientation, initialPoints } = activeSeg;
+    const targetX = Math.round(worldPos.x / 15) * 15;
+    const targetY = Math.round(worldPos.y / 15) * 15;
+
+    let nextWaypoints: Point[];
+
+    if (initialPoints.length === 2) {
+      const p0 = initialPoints[0];
+      const p1 = initialPoints[1];
+      if (orientation === "horizontal") {
+        if (Math.abs(targetY - p0.y) < 1) {
+          nextWaypoints = [];
+        } else {
+          nextWaypoints = [
+            { x: p0.x, y: targetY },
+            { x: p1.x, y: targetY },
+          ];
+        }
+      } else {
+        if (Math.abs(targetX - p0.x) < 1) {
+          nextWaypoints = [];
+        } else {
+          nextWaypoints = [
+            { x: targetX, y: p0.y },
+            { x: targetX, y: p1.y },
+          ];
+        }
+      }
+    } else {
+      const pts = initialPoints.map((p) => ({ ...p }));
+      const lastIdx = pts.length - 1;
+      const i = segmentIndex;
+
+      if (orientation === "horizontal") {
+        if (i === 0) {
+          pts[1] = { ...pts[1], y: targetY };
+          pts.splice(1, 0, { x: pts[0].x, y: targetY });
+        } else if (i + 1 === lastIdx) {
+          pts[i] = { ...pts[i], y: targetY };
+          pts.splice(lastIdx, 0, { x: pts[lastIdx].x, y: targetY });
+        } else {
+          pts[i] = { ...pts[i], y: targetY };
+          pts[i + 1] = { ...pts[i + 1], y: targetY };
+        }
+      } else {
+        if (i === 0) {
+          pts[1] = { ...pts[1], x: targetX };
+          pts.splice(1, 0, { x: targetX, y: pts[0].y });
+        } else if (i + 1 === lastIdx) {
+          pts[i] = { ...pts[i], x: targetX };
+          pts.splice(lastIdx, 0, { x: targetX, y: pts[lastIdx].y });
+        } else {
+          pts[i] = { ...pts[i], x: targetX };
+          pts[i + 1] = { ...pts[i + 1], x: targetX };
+        }
+      }
+
+      nextWaypoints = pts.slice(1, -1);
+    }
+
+    if (!activeSeg.hasMoved) {
+      const movedState = { ...activeSeg, hasMoved: true };
+      draggingSegmentRef.current = movedState;
+      setDraggingSegmentState(movedState);
+    }
+    updateWireWaypoints(wireId, nextWaypoints, false);
+  };
+
   // Canvas Mouse Move
   const handleMouseMove = (e: React.MouseEvent) => {
     const worldPos = screenToWorld(e.clientX, e.clientY);
@@ -788,6 +925,12 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
       ) {
         updateWireTapPoint(draggingTapPointState.wireId, nearest.point, false);
       }
+      return;
+    }
+
+    // 0. Live Wire Segment Dragging (direct perpendicular drag on any segment)
+    if (draggingSegmentRef.current || draggingSegmentState) {
+      updateDraggingSegment(worldPos);
       return;
     }
 
@@ -881,6 +1024,19 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
         updateWireTapPoint(draggingTapPointState.wireId, currentWire.tapPoint, true);
       }
       setDraggingTapPointState(null);
+      return;
+    }
+
+    const activeSeg = draggingSegmentRef.current || draggingSegmentState;
+    if (activeSeg) {
+      if (activeSeg.hasMoved) {
+        const currentWire = wires.find((w) => w.id === activeSeg.wireId);
+        if (currentWire) {
+          updateWireWaypoints(activeSeg.wireId, currentWire.waypoints, true);
+        }
+      }
+      draggingSegmentRef.current = null;
+      setDraggingSegmentState(null);
       return;
     }
 
@@ -1186,9 +1342,26 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
       const currentZoom = zoomScaleRef.current;
       const currentPan = panOffsetRef.current;
 
+      // Normalize wheel delta across pixel, line, and page modes
+      const deltaMultiplier =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1;
+      const normalizedDeltaX = e.deltaX * deltaMultiplier;
+      const normalizedDeltaY = e.deltaY * deltaMultiplier;
+
       // Trackpad pinch-to-zoom (or Ctrl+wheel / Cmd+wheel)
       if (e.ctrlKey || e.metaKey) {
-        const zoomFactor = Math.exp(-e.deltaY * 0.01);
+        if (normalizedDeltaY === 0) return;
+
+        // Discrete mouse wheels (e.g. Windows/external mouse Ctrl+Scroll) emit large
+        // deltaY notches (>= 50px, typically 100-120px) or line-mode events.
+        // Step them smoothly by ~10% per notch instead of jumping 100% -> 37%.
+        // Smooth trackpad pinch emits small pixel deltas (< 50px): keep fluid exponential zoom.
+        const isMouseWheelNotch =
+          e.deltaMode !== 0 || Math.abs(normalizedDeltaY) >= 50;
+        const zoomFactor = isMouseWheelNotch
+          ? Math.exp(-Math.sign(normalizedDeltaY) * 0.1)
+          : Math.exp(-Math.max(-24, Math.min(24, normalizedDeltaY)) * 0.008);
+
         const newZoom = Math.min(Math.max(0.2, currentZoom * zoomFactor), 3);
 
         const newPan = {
@@ -1203,8 +1376,8 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
       } else {
         // Trackpad 2-finger pan or wheel scroll
         const newPan = {
-          x: currentPan.x - e.deltaX,
-          y: currentPan.y - e.deltaY,
+          x: currentPan.x - normalizedDeltaX,
+          y: currentPan.y - normalizedDeltaY,
         };
         panOffsetRef.current = newPan;
         setPanOffset(newPan);
@@ -1733,9 +1906,10 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     ? panOffset.y + (selectedNode.position.y + compHeight / 2) * zoomScale
     : 0;
 
-  const isNearTop = screenNodeTopY < 65;
-  const popoverY = isNearTop ? screenNodeBottomY + 12 : screenNodeTopY - 14;
-  const placement = isNearTop ? "bottom" : "top";
+  const containerHeight = containerRef.current?.clientHeight || 800;
+  const isNearBottom = screenNodeBottomY > containerHeight - 135;
+  const popoverY = isNearBottom ? screenNodeTopY - 38 : screenNodeBottomY + 26;
+  const placement = isNearBottom ? "top" : "bottom";
 
   // Compute collective bounding box for multi-node popover
   let multiPopoverCenterX = 0;
@@ -1797,11 +1971,11 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
       className={`flex-1 min-h-0 relative overflow-hidden select-none transition-colors duration-150 ${
         pageViewEnabled
           ? isDark
-            ? "bg-[#141824]"
+            ? "bg-[#0f0f0f]"
             : "bg-[#eaedf3]"
           : isDark
-          ? "bg-[#090b10]"
-          : "bg-[#f8fafc]"
+          ? "bg-[#0a0a0a]"
+          : "bg-white"
       } ${
         draggingTapPointState || draggingCornerState
           ? "cursor-move"
@@ -1822,16 +1996,16 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
           ? [
               ...(showMajorGrid
                 ? [
-                    `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.085)" : "rgba(0, 0, 0, 0.095)"} 2px, transparent 2px)`,
-                    `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.085)" : "rgba(0, 0, 0, 0.095)"} 2px, transparent 2px)`,
+                    `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.11)" : "rgba(0, 0, 0, 0.105)"} 1.5px, transparent 1.5px)`,
+                    `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.11)" : "rgba(0, 0, 0, 0.105)"} 1.5px, transparent 1.5px)`,
                   ]
                 : []),
-              `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.045)" : "rgba(0, 0, 0, 0.055)"} 1px, transparent 1px)`,
-              `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.045)" : "rgba(0, 0, 0, 0.055)"} 1px, transparent 1px)`,
+              `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.065)" : "rgba(0, 0, 0, 0.065)"} 1px, transparent 1px)`,
+              `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.065)" : "rgba(0, 0, 0, 0.065)"} 1px, transparent 1px)`,
               ...(showSubGrid
                 ? [
-                    `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.018)" : "rgba(0, 0, 0, 0.022)"} 1px, transparent 1px)`,
-                    `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.018)" : "rgba(0, 0, 0, 0.022)"} 1px, transparent 1px)`,
+                    `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.042)" : "rgba(0, 0, 0, 0.045)"} 1px, transparent 1px)`,
+                    `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.042)" : "rgba(0, 0, 0, 0.045)"} 1px, transparent 1px)`,
                   ]
                 : []),
             ].join(", ")
@@ -1886,7 +2060,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
             }}
             className={`absolute rounded-[2px] overflow-hidden transition-all duration-200 pointer-events-none ${
               isDark
-                ? "bg-[#0b0e17] border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.85)] ring-1 ring-white/5"
+                ? "bg-[#0b0b0b] border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.85)] ring-1 ring-white/5"
                 : "bg-white border border-slate-300 shadow-[0_10px_30px_rgba(0,0,0,0.12)]"
             }`}
           >
@@ -1904,8 +2078,8 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
                       <path
                         d="M 15 0 L 15 90 M 45 0 L 45 90 M 75 0 L 75 90 M 0 15 L 90 15 M 0 45 L 90 45 M 0 75 L 90 75"
                         fill="none"
-                        stroke={isDark ? "rgba(255, 255, 255, 0.03)" : "rgba(0, 0, 0, 0.035)"}
-                        strokeWidth={0.5}
+                        stroke={isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(0, 0, 0, 0.065)"}
+                        strokeWidth={0.75}
                         vectorEffect="non-scaling-stroke"
                       />
                     )}
@@ -1961,12 +2135,12 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
                       y1={guide.start}
                       x2={guide.coord}
                       y2={guide.end}
-                      stroke={isDark ? "#94a3b8" : "#475569"}
+                      stroke={isDark ? "#8c8c8c" : "#3d3d3d"}
                       strokeWidth={1.5}
                       strokeDasharray="4 3"
                     />
-                    <circle cx={guide.coord} cy={guide.start} r={3} fill={isDark ? "#94a3b8" : "#475569"} />
-                    <circle cx={guide.coord} cy={guide.end} r={3} fill={isDark ? "#94a3b8" : "#475569"} />
+                    <circle cx={guide.coord} cy={guide.start} r={3} fill={isDark ? "#8c8c8c" : "#3d3d3d"} />
+                    <circle cx={guide.coord} cy={guide.end} r={3} fill={isDark ? "#8c8c8c" : "#3d3d3d"} />
                   </>
                 ) : (
                   <>
@@ -1975,12 +2149,12 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
                       y1={guide.coord}
                       x2={guide.end}
                       y2={guide.coord}
-                      stroke={isDark ? "#94a3b8" : "#475569"}
+                      stroke={isDark ? "#8c8c8c" : "#3d3d3d"}
                       strokeWidth={1.5}
                       strokeDasharray="4 3"
                     />
-                    <circle cx={guide.start} cy={guide.coord} r={3} fill={isDark ? "#94a3b8" : "#475569"} />
-                    <circle cx={guide.end} cy={guide.coord} r={3} fill={isDark ? "#94a3b8" : "#475569"} />
+                    <circle cx={guide.start} cy={guide.coord} r={3} fill={isDark ? "#8c8c8c" : "#3d3d3d"} />
+                    <circle cx={guide.end} cy={guide.coord} r={3} fill={isDark ? "#8c8c8c" : "#3d3d3d"} />
                   </>
                 )}
               </g>
@@ -2017,6 +2191,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
                 onWireHover={handleWireHover}
                 onWireLeave={handleWireLeave}
                 onStartDragCorner={handleStartDragCorner}
+                onStartDragSegment={handleStartDragSegment}
                 onStartDragTapPoint={handleStartDragTapPoint}
               />
             ))}
@@ -2085,6 +2260,9 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
             />
           ))}
         </div>
+
+        {/* World-Space Dashed-Border Control Panel Frame (toggled from SubToolbar) */}
+        <ControlPanelBoard />
 
         {/* Top SVG Overlay for Active Wire Corner Handles (never blocked by FlowNode 120x120 boxes) */}
         {!isSimulating && !isReadOnlyViewer && !wireDraft && wireRoutingMode === "orthogonal" && (
@@ -2162,7 +2340,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
                     <circle r={22} fill="transparent" style={{ touchAction: "none" }} />
                     <circle
                       r={6}
-                      fill={isDark ? "#111827" : "#ffffff"}
+                      fill={isDark ? "#0f0f0f" : "#ffffff"}
                       stroke="#f59e0b"
                       strokeWidth={2}
                       className="drop-shadow-sm transition-colors group-hover/handle:stroke-amber-300"
@@ -2188,7 +2366,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
             width: `${Math.abs(marquee.currentScreenX - marquee.startScreenX)}px`,
             height: `${Math.abs(marquee.currentScreenY - marquee.startScreenY)}px`,
           }}
-          className="absolute border border-dashed border-amber-400 bg-amber-500/15 backdrop-blur-[0.5px] rounded-xs pointer-events-none shadow-[0_0_12px_rgba(251,191,36,0.25)] z-30"
+          className="absolute border border-dashed border-zinc-900/70 dark:border-white/60 bg-zinc-900/[0.04] dark:bg-white/[0.05] rounded-xs pointer-events-none z-30"
         />
       )}
 
@@ -2198,14 +2376,13 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
           style={{
             left: `${screenNodeCenterX}px`,
             top: `${popoverY}px`,
-            transform: isNearTop ? "translate(-50%, 0)" : "translate(-50%, -100%)",
+            transform: placement === "bottom" ? "translate(-50%, 0)" : "translate(-50%, -100%)",
           }}
           className="absolute z-40 pointer-events-auto"
         >
           <NodePopover
             node={selectedNode}
             isDark={isDark}
-            canPaste={Boolean(clipboard && clipboard.nodes.length > 0)}
             placement={placement}
             isEditing={popoverEditingNodeId === selectedNode.id}
             onEditingChange={(editing) => {
@@ -2215,12 +2392,11 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
             onRotateLeft={() => rotateSelectedNodes("ccw")}
             onFlipHorizontal={() => flipSelectedNodes("x")}
             onFlipVertical={() => flipSelectedNodes("y")}
-            onCopy={() => copySelection()}
-            onPaste={() =>
-              pasteSelection({
-                x: selectedNode.position.x + 30,
-                y: selectedNode.position.y + 30,
-              })
+            onDuplicate={() => duplicateSelection()}
+            onToggleLock={() =>
+              useCircuitStore
+                .getState()
+                .updateNodeData(selectedNode.id, { locked: !selectedNode.locked })
             }
             onDelete={() => deleteSelection()}
           />
@@ -2267,7 +2443,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
               <div
                 className={`flex items-center gap-1 p-1.5 rounded-2xl shadow-2xl backdrop-blur-md border select-none animate-in fade-in zoom-in-95 duration-100 ${
                   isDark
-                    ? "bg-[#0d111a]/95 border-white/15 text-zinc-200 shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
+                    ? "bg-[#080808]/95 border-white/15 text-zinc-200 shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
                     : "bg-white/95 border-slate-200 text-slate-700 shadow-xl shadow-slate-300/60"
                 }`}
               >
@@ -2337,180 +2513,18 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
             onRotateLeft={() => rotateSelectedNodes("ccw")}
             onFlipHorizontal={() => flipSelectedNodes("x")}
             onFlipVertical={() => flipSelectedNodes("y")}
-            onCopy={() => copySelection()}
+            onDuplicate={() => duplicateSelection()}
             onDelete={() => deleteSelection()}
           />
         </div>
       )}
-
-      {/* DESKTOP Floating Bottom CAD Control Deck (Visible only on md+) */}
-      <div className="hidden md:flex absolute bottom-4 left-4 right-4 z-20 items-center justify-between pointer-events-none">
-        {/* Left: Real-time Cursor World Coordinates & CAD Snap Indicator */}
-        <div
-          className={`flex items-center gap-3 backdrop-blur-md border rounded-2xl px-3.5 py-1.5 text-xs shadow-xl pointer-events-auto transition-colors ${
-            isDark
-              ? "bg-[#121620]/90 border-white/10 text-zinc-400"
-              : "bg-white/90 border-slate-200 text-slate-600 shadow-slate-200"
-          }`}
-        >
-          <div className="flex items-center gap-1.5 font-mono text-[11px]">
-            <Crosshair className="w-3.5 h-3.5 text-zinc-400" />
-            <span>X: <strong ref={cursorXRef} className={isDark ? "text-zinc-200" : "text-slate-800"}>0</strong></span>
-            <span>Y: <strong ref={cursorYRef} className={isDark ? "text-zinc-200" : "text-slate-800"}>0</strong></span>
-          </div>
-          <span className={isDark ? "text-zinc-700" : "text-slate-300"}>|</span>
-          <span className="text-[10px] text-zinc-500 font-mono">Snap: 30px</span>
-        </div>
-
-        {/* Center: Navigation, Zoom & Precision Multimeter Controls */}
-        <div
-          className={`flex items-center gap-1.5 backdrop-blur-md border rounded-2xl p-1 text-xs shadow-xl pointer-events-auto transition-colors ${
-            isDark
-              ? "bg-[#121620]/90 border-white/10 text-zinc-300"
-              : "bg-white/90 border-slate-200 text-slate-700 shadow-slate-200"
-          }`}
-        >
-          {/* Zoom Controls Border Group (without inner separator) */}
-          <div
-            className={`flex items-center rounded-lg border shadow-xs text-xs font-mono overflow-hidden transition-colors ${
-              isDark
-                ? "bg-[#131620] border-white/10 text-zinc-200"
-                : "bg-white border-slate-200 text-slate-800"
-            }`}
-          >
-            <button
-              onClick={handleZoomOut}
-              title="Zoom Out"
-              className={`p-1.5 transition-colors cursor-pointer ${
-                isDark ? "text-zinc-300 hover:text-white hover:bg-white/10" : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={handleResetZoom}
-              title="Reset Zoom (100%)"
-              className={`px-2 py-1 font-medium cursor-pointer transition-colors text-[11px] ${
-                isDark ? "text-zinc-200 hover:text-white hover:bg-white/5" : "text-slate-800 hover:text-slate-900 hover:bg-slate-50"
-              }`}
-            >
-              {Math.round(zoomScale * 100)}%
-            </button>
-            <button
-              onClick={handleZoomIn}
-              title="Zoom In"
-              className={`p-1.5 transition-colors cursor-pointer ${
-                isDark ? "text-zinc-300 hover:text-white hover:bg-white/10" : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Zoom to Fit Circuit */}
-          <button
-            onClick={handleZoomToFit}
-            title="Zoom to Fit Circuit (Align & Center)"
-            className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              isDark ? "hover:bg-white/10 text-zinc-300" : "hover:bg-slate-100 text-slate-700"
-            }`}
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-zinc-400" />
-            <span>Fit</span>
-          </button>
-
-          <span className={`h-4 w-px mx-0.5 ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-          {/* Page View Toggle (Draw.io style tiled sheets) */}
-          <button
-            onClick={togglePageView}
-            title={pageViewEnabled ? "Switch to Infinite Canvas" : "Switch to Page View (Draw.io style)"}
-            className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
-              pageViewEnabled
-                ? isDark
-                  ? "bg-white/10 text-zinc-200 border border-white/20"
-                  : "bg-slate-200 text-slate-900 border border-slate-300"
-                : isDark
-                ? "hover:bg-white/10 text-zinc-400 hover:text-white"
-                : "hover:bg-slate-100 text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Grid2x2 className="w-3.5 h-3.5 text-zinc-400" />
-          </button>
-
-          {/* Virtual Multimeter Probe Tool Toggle */}
-          <button
-            onClick={() => setProbeActive((prev) => !prev)}
-            title="Virtual Multimeter / Voltage Probe HUD"
-            className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
-              probeActive
-                ? isDark
-                  ? "bg-white/10 text-zinc-200 border border-white/20"
-                  : "bg-slate-200 text-slate-900 border border-slate-300"
-                : isDark
-                ? "hover:bg-white/10 text-zinc-400 hover:text-white"
-                : "hover:bg-slate-100 text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Gauge className="w-3.5 h-3.5 text-zinc-400" />
-          </button>
-
-          <span className={`h-4 w-px mx-0.5 ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-          {/* Mini-Map Navigator Toggle */}
-          <button
-            onClick={() => setShowMiniMap((prev) => !prev)}
-            title="Toggle Mini-Map Navigator"
-            className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
-              showMiniMap
-                ? isDark
-                  ? "bg-white/10 text-zinc-200 border border-white/20"
-                  : "bg-slate-200 text-slate-900 border border-slate-300"
-                : isDark
-                ? "hover:bg-white/10 text-zinc-400 hover:text-white"
-                : "hover:bg-slate-100 text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <MapIcon className="w-3.5 h-3.5 text-zinc-400" />
-          </button>
-        </div>
-
-        {/* Right: Project Statistics & Simulation Status */}
-        <div
-          className={`flex items-center gap-3 backdrop-blur-md border rounded-2xl px-3.5 py-1.5 text-xs shadow-xl pointer-events-auto transition-colors ${
-            isDark
-              ? "bg-[#121620]/90 border-white/10 text-zinc-400"
-              : "bg-white/90 border-slate-200 text-slate-600 shadow-slate-200"
-          }`}
-        >
-          <span className="font-mono text-[11px]">
-            Nodes: <strong className={isDark ? "text-white" : "text-slate-900"}>{nodes.length}</strong> | Wires:{" "}
-            <strong className={isDark ? "text-white" : "text-slate-900"}>{wires.length}</strong>
-          </span>
-          <span className={isDark ? "text-zinc-700" : "text-slate-300"}>|</span>
-          <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                shortCircuit
-                  ? "bg-red-500 animate-ping"
-                  : isSimulating
-                  ? "bg-white animate-pulse"
-                  : "bg-zinc-500"
-              }`}
-            />
-            <span className={shortCircuit ? "text-red-400" : isSimulating ? (isDark ? "text-white" : "text-slate-900") : "text-zinc-400"}>
-              {shortCircuit ? "SHORT CIRCUIT" : isSimulating ? "SIMULATING" : "STANDBY"}
-            </span>
-          </div>
-        </div>
-      </div>
 
       {/* MOBILE Floating Bottom CAD Control Dock (Compact & Thumb-Friendly) */}
       <div className="flex md:hidden absolute bottom-3 left-3 right-3 z-30 items-center justify-between pointer-events-none">
         <div
           className={`w-full flex items-center justify-between gap-1 p-1.5 rounded-2xl border backdrop-blur-xl shadow-2xl pointer-events-auto transition-colors ${
             isDark
-              ? "bg-[#11141e]/95 border-white/10 text-zinc-300 shadow-black/80"
+              ? "bg-[#101010]/95 border-white/10 text-zinc-300 shadow-black/80"
               : "bg-white/95 border-slate-200 text-slate-700 shadow-slate-300"
           }`}
         >
@@ -2535,7 +2549,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
               onClick={() => setMobileSelectMode((prev) => !prev)}
               className={`p-2 rounded-xl transition-all active:scale-95 border ${
                 mobileSelectMode
-                  ? "bg-amber-500 text-slate-950 border-amber-400 shadow-sm"
+                  ? "bg-slate-900 text-white border-slate-900 shadow-sm dark:bg-white dark:text-black dark:border-white"
                   : isDark
                   ? "border-transparent hover:bg-white/10 text-zinc-300"
                   : "border-transparent hover:bg-slate-100 text-slate-700"
@@ -2602,7 +2616,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
               pageViewEnabled
                 ? isDark
                   ? "bg-white/15 text-white border border-white/20"
-                  : "bg-slate-200 text-slate-900 border border-slate-300"
+                  : "bg-slate-900 text-white border border-slate-900"
                 : isDark
                 ? "hover:bg-white/10 text-zinc-400"
                 : "hover:bg-slate-100 text-slate-600"
@@ -2619,7 +2633,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
               probeActive
                 ? isDark
                   ? "bg-white/15 text-white border border-white/20"
-                  : "bg-slate-200 text-slate-900 border border-slate-300"
+                  : "bg-slate-900 text-white border border-slate-900"
                 : isDark
                 ? "hover:bg-white/10 text-zinc-400"
                 : "hover:bg-slate-100 text-slate-600"
@@ -2636,7 +2650,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
               showMiniMap
                 ? isDark
                   ? "bg-white/15 text-white border border-white/20"
-                  : "bg-slate-200 text-slate-900 border border-slate-300"
+                  : "bg-slate-900 text-white border border-slate-900"
                 : isDark
                 ? "hover:bg-white/10 text-zinc-400"
                 : "hover:bg-slate-100 text-slate-600"
@@ -2725,7 +2739,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
             onClick={(e) => e.stopPropagation()}
             onWheel={(e) => e.stopPropagation()}
             className={`w-full max-w-md rounded-2xl border p-3 shadow-2xl animate-in zoom-in-95 duration-150 ${
-              isDark ? "bg-[#121620] border-white/15 text-white" : "bg-white border-slate-200 text-slate-800"
+              isDark ? "bg-[#0d0d0d] border-white/15 text-white" : "bg-white border-slate-200 text-slate-800"
             }`}
           >
             <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10">

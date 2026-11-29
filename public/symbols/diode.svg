@@ -20,5 +20,5 @@
          </frame>
       </frames>
    </metadata>
-   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:2" d="M 30,40 V 0 m 0,80 v 40 M 30,80 45,40 H 15 Z m -15,0 h 30" inkscape:label="mainPath1" sodipodi:nodetypes="cccccccccc" />
+   <path id="mainPath1" style="fill:none;stroke:#ffffff;stroke-width:3" d="M 30,40 V 0 m 0,80 v 40 M 30,80 45,40 H 15 Z m -15,0 h 30" inkscape:label="mainPath1" sodipodi:nodetypes="cccccccccc" />
 </svg>

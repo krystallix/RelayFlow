@@ -15,7 +15,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       className={cn(
         "rounded-2xl border shadow-2xl",
         "bg-white border-slate-200 text-slate-800",
-        "dark:bg-[#131620] dark:border-white/15 dark:text-white",
+        "dark:bg-[#0f0f0f] dark:border-white/15 dark:text-white",
         className
       )}
       {...props}

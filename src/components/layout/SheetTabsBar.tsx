@@ -103,22 +103,22 @@ export const SheetTabsBar: React.FC = () => {
   );
 
   return (
-    <div className="shrink-0 border-t border-slate-200 bg-white text-slate-700 dark:border-white/10 dark:bg-[#11141c] dark:text-zinc-300 select-none z-20 pb-[env(safe-area-inset-bottom)]">
-      <div className="h-9 flex items-center px-2 gap-1.5">
+    <div className="absolute bottom-[4.75rem] md:bottom-4 left-3 md:left-4 z-30 select-none flex items-center gap-2 max-w-[calc(100vw-1.5rem)]">
+      <div className="inline-flex items-center gap-1 rounded-xl border border-zinc-200/85 bg-white/95 p-1 shadow-[0_4px_16px_rgba(9,9,11,0.06)] backdrop-blur-md dark:border-white/10 dark:bg-[#0f0f0f]/95 dark:shadow-black/40 max-w-full">
         {/* Add Sheet Button */}
       {!isReadOnlyViewer && (
         <button
           type="button"
           onClick={() => addSheet()}
           title={isId ? "Tambah Sheet Baru" : "Add New Sheet"}
-          className="h-6 w-6 rounded-md flex items-center justify-center shrink-0 transition-colors cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10"
+          className="order-last h-7 w-7 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10"
         >
           <Plus className="w-3.5 h-3.5" />
         </button>
       )}
 
       {/* Scrollable Sheet Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto flex-1 min-w-0 py-1">
+      <div className="flex items-center gap-1 overflow-x-auto min-w-0 py-0">
         {sheets.map((sheet) => {
           const isActive = sheet.id === activeSheetId;
           const isEditing = editingSheetId === sheet.id;
@@ -175,10 +175,10 @@ export const SheetTabsBar: React.FC = () => {
                 openMenuAt(sheet.id, e.clientX, rect.top);
               }}
               className={cn(
-                "group relative h-7 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 shrink-0 transition-all cursor-pointer",
+                "group relative h-7 px-2.5 rounded-lg border text-[12px] font-medium flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer",
                 isActive
-                  ? "bg-slate-100 border-slate-300 text-slate-900 shadow-xs dark:bg-[#1c212e] dark:border-white/20 dark:text-white"
-                  : "bg-white border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 dark:bg-transparent dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-white/5",
+                  ? "bg-zinc-100/90 border-zinc-200/70 text-zinc-900 font-semibold dark:bg-white/15 dark:border-white/15 dark:text-white"
+                  : "bg-transparent border-transparent text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100/70 dark:bg-transparent dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10",
                 isDragging && "opacity-40",
                 isDragOver && "border-amber-400 dark:border-amber-400"
               )}
@@ -227,14 +227,17 @@ export const SheetTabsBar: React.FC = () => {
         })}
       </div>
 
-      {/* Compact Sheet Counter */}
-      <div className="hidden sm:flex items-center gap-1.5 px-2 text-[10px] font-mono text-slate-400 dark:text-zinc-500 shrink-0">
-        <Layers className="w-3 h-3" />
-        <span>
-          {activeIndex + 1} / {sheets.length}
-        </span>
       </div>
-      </div>
+
+      {/* Compact Sheet Counter (shown when multiple sheets exist) */}
+      {sheets.length > 1 && (
+        <div className="hidden sm:flex items-center gap-1.5 text-[10.5px] font-mono text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0">
+          <Layers className="w-3 h-3" />
+          <span>
+            {activeIndex + 1} / {sheets.length}
+          </span>
+        </div>
+      )}
 
       {/* Sheet Tab Popover Menu */}
       {menuState && !isReadOnlyViewer && (
@@ -245,7 +248,7 @@ export const SheetTabsBar: React.FC = () => {
             top: `${menuState.y - 6}px`,
             transform: "translateY(-100%)",
           }}
-          className="fixed w-44 rounded-xl border p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 bg-white border-slate-200 text-slate-700 dark:bg-[#161a23] dark:border-white/15 dark:text-zinc-200"
+          className="fixed w-44 rounded-xl border p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 bg-white border-slate-200 text-slate-700 dark:bg-[#121212] dark:border-white/15 dark:text-zinc-200"
         >
           {(() => {
             const targetSheet = sheets.find((s) => s.id === menuState.sheetId);

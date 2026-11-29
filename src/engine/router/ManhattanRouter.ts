@@ -476,7 +476,11 @@ export class ManhattanRouter {
       const d = Math.hypot(mouse.x - projX, mouse.y - projY);
       if (d < bestDist) {
         bestDist = d;
-        bestPoint = { x: Math.round(projX / 30) * 30, y: Math.round(projY / 30) * 30 };
+        // Keep the coordinate perpendicular to the segment exact so the tap point
+        // always stays strictly ON the wire, and keep the clicked position along the segment.
+        bestPoint = isVert
+          ? { x: a.x, y: Math.round(projY) }
+          : { x: Math.round(projX), y: a.y };
         bestOrientation = isVert ? "vertical" : "horizontal";
       }
     }
@@ -546,7 +550,10 @@ export class ManhattanRouter {
             targetEndpoints.dir1,
             targetEndpoints.p2,
             targetEndpoints.dir2,
-            effectiveTargetMargins
+            effectiveTargetMargins,
+            undefined,
+            undefined,
+            targetWire.waypoints
           );
 
           if (routedTarget.points && routedTarget.points.length >= 2) {

@@ -5,12 +5,19 @@ export interface SummaryItem {
   total: number;
 }
 
+export interface BomVariantInstance {
+  tag: string;
+  comment?: string | null;
+  nodeId?: string | number;
+}
+
 export interface BomVariantItem {
   key: string;
   label: string;
   description: string;
   quantity: number;
   tags: string[];
+  items: BomVariantInstance[];
   warning?: string;
 }
 
@@ -266,7 +273,15 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
 
   const addEntry = (
     type: string,
-    variant?: { key: string; label: string; description: string; tag?: string; warning?: string }
+    variant?: {
+      key: string;
+      label: string;
+      description: string;
+      tag?: string;
+      comment?: string | null;
+      nodeId?: string | number;
+      warning?: string;
+    }
   ) => {
     if (!categoryMap.has(type)) {
       categoryMap.set(type, { total: 0, variantMap: new Map() });
@@ -275,11 +290,23 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
     entry.total += 1;
 
     if (variant) {
+      const instance: BomVariantInstance | null =
+        variant.tag || variant.comment
+          ? {
+              tag: variant.tag || "-",
+              comment: variant.comment || null,
+              nodeId: variant.nodeId,
+            }
+          : null;
+
       const existing = entry.variantMap.get(variant.key);
       if (existing) {
         existing.quantity += 1;
-        if (variant.tag && !existing.tags.includes(variant.tag)) {
+        if (variant.tag && variant.tag !== "-" && !existing.tags.includes(variant.tag)) {
           existing.tags.push(variant.tag);
+        }
+        if (instance) {
+          existing.items.push(instance);
         }
       } else {
         entry.variantMap.set(variant.key, {
@@ -287,7 +314,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
           label: variant.label,
           description: variant.description,
           quantity: 1,
-          tags: variant.tag ? [variant.tag] : [],
+          tags: variant.tag && variant.tag !== "-" ? [variant.tag] : [],
+          items: instance ? [instance] : [],
           warning: variant.warning,
         });
       }
@@ -302,6 +330,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
     const hasCoil = group.some((n) => isRelayCoilNode(n) || isTimerCoilNode(n));
     const auxCounts = countAuxiliaryContacts(group);
     const auxDesc = formatAuxContactDescription(auxCounts);
+    const groupComment = group.find((n) => n.comment?.trim())?.comment?.trim() || null;
+    const primaryNodeId = (group.find((n) => isRelayCoilNode(n) || isTimerCoilNode(n)) || group[0])?.id;
 
     if (hasOverload) {
       const desc = auxDesc ? `Overload · ${auxDesc}` : "Thermal Overload";
@@ -310,6 +340,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         label: auxCounts.totalContacts > 0 ? `Thermal Overload + ${auxCounts.totalContacts} Contact` : "Thermal Overload",
         description: auxDesc || "Main Protection",
         tag,
+        comment: groupComment,
+        nodeId: primaryNodeId,
       });
     } else if (timerNode) {
       const subtype = getTimerSubtypeLabel(timerNode);
@@ -323,6 +355,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         label,
         description: desc,
         tag,
+        comment: groupComment,
+        nodeId: primaryNodeId,
       });
     } else if (hasPowerContactor) {
       const poles = getHighestContactorPoles(powerContactorNodes);
@@ -338,6 +372,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         label,
         description: descParts.join(" · "),
         tag,
+        comment: groupComment,
+        nodeId: primaryNodeId,
         warning,
       });
     } else {
@@ -353,6 +389,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         label,
         description: desc,
         tag,
+        comment: groupComment,
+        nodeId: primaryNodeId,
         warning,
       });
     }
@@ -360,13 +398,18 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
 
   for (const n of independentNodes) {
     const type = classifyDeviceType(n.componentId || "", n.name || "", n.category || "");
+    const nodeTag = n.tag?.trim() || undefined;
+    const nodeComment = n.comment?.trim() || null;
+
     if (type === "Contactor") {
       const poles = extractContactorPoles(n);
       addEntry("Contactor", {
         key: `contactor|${poles}|0|0|0|0`,
         label: `Contactor ${poles}`,
         description: `${poles} Main`,
-        tag: n.tag?.trim() || undefined,
+        tag: nodeTag,
+        comment: nodeComment,
+        nodeId: n.id,
         warning: "Missing Coil",
       });
     } else if (type === "Relay") {
@@ -374,7 +417,9 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         key: "relay|0|0|0|1",
         label: "Relay (Coil Only)",
         description: "Coil only (0 Aux)",
-        tag: n.tag?.trim() || undefined,
+        tag: nodeTag,
+        comment: nodeComment,
+        nodeId: n.id,
       });
     } else if (type === "Timer") {
       const subtype = getTimerSubtypeLabel(n);
@@ -382,10 +427,20 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         key: `timer|${subtype}|0|0|0`,
         label: `${subtype} (Coil Only)`,
         description: "No auxiliary contacts",
-        tag: n.tag?.trim() || undefined,
+        tag: nodeTag,
+        comment: nodeComment,
+        nodeId: n.id,
       });
     } else {
-      addEntry(type);
+      const variantLabel = n.name || type;
+      addEntry(type, {
+        key: `ind|${type}|${n.componentId || variantLabel}`,
+        label: variantLabel,
+        description: type,
+        tag: nodeTag || "-",
+        comment: nodeComment,
+        nodeId: n.id,
+      });
     }
   }
 

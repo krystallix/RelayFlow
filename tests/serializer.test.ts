@@ -3,13 +3,13 @@ import fs from "fs";
 import path from "path";
 import { FileAdapter } from "../src/engine/serializer/FileAdapter";
 
-describe("FileAdapter (.rflow and .smrl)", () => {
-  it("should parse dol-starter.smrl and convert to RelayFlowProject", () => {
-    const smrlPath = path.resolve("./public/examples/dol-starter.smrl");
-    expect(fs.existsSync(smrlPath)).toBe(true);
+describe("FileAdapter (.rflow)", () => {
+  it("should parse dol-starter.rflow into RelayFlowProject", () => {
+    const rflowPath = path.resolve("./public/examples/dol-starter.rflow");
+    expect(fs.existsSync(rflowPath)).toBe(true);
 
-    const smrlContent = fs.readFileSync(smrlPath, "utf-8");
-    const project = FileAdapter.parse(smrlContent, "dol-starter.smrl");
+    const rflowContent = fs.readFileSync(rflowPath, "utf-8");
+    const project = FileAdapter.parse(rflowContent, "dol-starter.rflow");
 
     expect(project.format).toBe("relayflow");
     expect(project.version).toBe("1.0.0");
@@ -26,9 +26,9 @@ describe("FileAdapter (.rflow and .smrl)", () => {
   });
 
   it("should serialize to .rflow and parse back identically", () => {
-    const smrlPath = path.resolve("./public/examples/dol-starter.smrl");
-    const smrlContent = fs.readFileSync(smrlPath, "utf-8");
-    const project = FileAdapter.parse(smrlContent, "dol-starter.smrl");
+    const rflowPath = path.resolve("./public/examples/dol-starter.rflow");
+    const rflowContent = fs.readFileSync(rflowPath, "utf-8");
+    const project = FileAdapter.parse(rflowContent, "dol-starter.rflow");
 
     const rflowJson = FileAdapter.toRflow(project);
     const roundtripProject = FileAdapter.parse(rflowJson);
@@ -36,18 +36,5 @@ describe("FileAdapter (.rflow and .smrl)", () => {
     expect(roundtripProject.format).toBe("relayflow");
     expect(roundtripProject.nodes.length).toBe(project.nodes.length);
     expect(roundtripProject.wires.length).toBe(project.wires.length);
-  });
-
-  it("should serialize back to .smrl format", () => {
-    const smrlPath = path.resolve("./public/examples/dol-starter.smrl");
-    const smrlContent = fs.readFileSync(smrlPath, "utf-8");
-    const project = FileAdapter.parse(smrlContent, "dol-starter.smrl");
-
-    const exportedSmrl = FileAdapter.toSmrl(project);
-    const parsedSmrl = JSON.parse(exportedSmrl);
-
-    expect(parsedSmrl.header.simurelay).toBe("simurelay");
-    expect(Array.isArray(parsedSmrl.data)).toBe(true);
-    expect(parsedSmrl.data.length).toBe(project.nodes.length + project.wires.length);
   });
 });

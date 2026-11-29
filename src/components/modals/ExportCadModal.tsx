@@ -301,7 +301,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
         isOpen={isOpen}
         onClose={onClose}
         maxWidthClassName="max-w-4xl"
-        className="max-h-[90vh] p-0 flex flex-col rounded-xl border-zinc-200 bg-white text-zinc-950 dark:bg-white dark:border-zinc-200 dark:text-zinc-950 overflow-hidden"
+        className="max-h-[90vh] p-0 flex flex-col rounded-xl border-zinc-200 bg-white text-zinc-950 dark:border-white/10 dark:bg-[#0a0a0a] dark:text-zinc-100 overflow-hidden"
       >
         {/* DialogHeader */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 shrink-0">
@@ -336,7 +336,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
           <div className="w-full md:w-[320px] lg:w-[340px] shrink-0 p-5 border-b md:border-b-0 md:border-r border-zinc-200 overflow-y-auto space-y-5">
             {/* 1. Drawing Style (Canvas Color vs CAD Monochrome) */}
             <div className="space-y-3">
-              <label className="text-xs font-semibold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+              <label className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 flex items-center gap-1.5">
                 <Palette className="w-3.5 h-3.5" />
                 <span>{t.style}</span>
               </label>
@@ -347,7 +347,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
                   onClick={() => setDrawingStyle("color")}
                   className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
                     drawingStyle === "color"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold"
+                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
                       : "hover:text-zinc-900"
                   }`}
                 >
@@ -358,7 +358,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
                   onClick={() => setDrawingStyle("monochrome")}
                   className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
                     drawingStyle === "monochrome"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold"
+                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
                       : "hover:text-zinc-900"
                   }`}
                 >
@@ -369,7 +369,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
 
             {/* 2. Paper Size & Orientation */}
             <div className="space-y-3 pt-1 border-t border-zinc-100">
-              <label className="text-xs font-semibold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+              <label className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5" />
                 <span>{t.paperSize} & {t.orientation}</span>
               </label>
@@ -381,7 +381,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
                   onClick={() => setPaperSize("A4")}
                   className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
                     paperSize === "A4"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold"
+                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
                       : "hover:text-zinc-900"
                   }`}
                 >
@@ -392,7 +392,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
                   onClick={() => setPaperSize("A3")}
                   className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
                     paperSize === "A3"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold"
+                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
                       : "hover:text-zinc-900"
                   }`}
                 >
@@ -407,7 +407,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
                   onClick={() => setOrientation("landscape")}
                   className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
                     orientation === "landscape"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold"
+                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
                       : "hover:text-zinc-900"
                   }`}
                 >
@@ -418,7 +418,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
                   onClick={() => setOrientation("portrait")}
                   className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
                     orientation === "portrait"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold"
+                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
                       : "hover:text-zinc-900"
                   }`}
                 >
@@ -429,7 +429,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
 
             {/* 2. Title Block Metadata Form (shadcn Input & Label) */}
             <div className="space-y-3 pt-1 border-t border-zinc-100">
-              <label className="text-xs font-semibold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+              <label className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 flex items-center gap-1.5">
                 <Settings className="w-3.5 h-3.5" />
                 <span>{t.titleBlock} (ISO 7200)</span>
               </label>
@@ -542,7 +542,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
               variant="outline"
               size="sm"
               onClick={handleDownloadPng}
-              className="border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-100 dark:border-zinc-200 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+              className="border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-100 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/10"
             >
               <ImageIcon className="w-3.5 h-3.5 text-zinc-400" />
               <span>PNG</span>

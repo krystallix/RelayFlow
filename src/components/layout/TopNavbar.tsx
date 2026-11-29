@@ -19,34 +19,26 @@ import {
   Moon,
   HelpCircle,
   Grid,
-  Grid2x2,
   Grid3x3,
   Check,
   ChevronDown,
   ChevronRight,
-  Trash2,
-  Copy,
   Menu,
   X,
   Plus,
   SlidersHorizontal,
-  Maximize2,
-  Layers,
   Languages,
   Share2,
-  GitFork,
   LogIn,
   LogOut,
-  User,
-  Cloud,
   CloudUpload,
   Loader2,
-  Save,
   Cpu,
   Printer,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Upload,
 } from "lucide-react";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -54,7 +46,7 @@ import { ProjectsService, CloudProjectRecord } from "@/lib/projectsService";
 import { AuthModal } from "@/components/modals/AuthModal";
 import { ProjectsModal } from "@/components/modals/ProjectsModal";
 import { ShareModal } from "@/components/modals/ShareModal";
-import { DropdownItem, DropdownSeparator, DropdownSubmenu } from "@/components/ui";
+import { Dropdown, DropdownItem, DropdownSeparator } from "@/components/ui";
 import { ExportCadModal } from "@/components/modals/ExportCadModal";
 import { BomExporter } from "@/engine/export/BomExporter";
 import { getTranslation } from "@/i18n/translations";
@@ -87,7 +79,7 @@ const CloudCheckIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4
     />
     <polyline
       points="14 16.5 17 19.5 22 13.5"
-      className="text-emerald-500 stroke-[2.8]"
+      className="stroke-[2.5]"
       stroke="currentColor"
     />
   </svg>
@@ -103,15 +95,15 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onOpenChangelog,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const menuBarRef = useRef<HTMLDivElement>(null);
 
   // Cloud & Auth Modals state
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authCustomMessage, setAuthCustomMessage] = useState<string | undefined>(undefined);
-  const [pendingAction, setPendingAction] = useState<"share" | "fork" | "save" | null>(null);
+  const [pendingAction, setPendingAction] = useState<"share" | "fork" | "save" | "projects" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [showProjectsModal, setShowProjectsModal] = useState(false);
@@ -133,20 +125,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     theme,
     locale,
     canvasPreferences,
-    showWireLabels,
-    toggleWireLabels,
-    renumberWires,
     undoStack,
     redoStack,
     setProjectTitle,
-    setWireRoutingMode,
     toggleTheme,
     toggleLocale,
     toggleGrid,
     toggleSubGrid,
     toggleMajorGrid,
-    pageViewEnabled,
-    togglePageView,
     startSimulation,
     stopSimulation,
     stepSimulation,
@@ -155,9 +141,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     loadProject,
     resetCanvas,
     autoLayout,
-    selectAll,
-    deleteSelection,
-    duplicateSelection,
     nodes,
     wires,
     currentProjectId,
@@ -182,12 +165,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const modKey = useModifierKey();
   const t = getTranslation(locale);
 
-  // Close menus on click outside
+  // Close right-side menus on click outside (capture phase so canvas stopPropagation can't block it)
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuBarRef.current && !menuBarRef.current.contains(e.target as Node)) {
-        setActiveMenu(null);
-      }
+    const handleClickOutside = (e: PointerEvent | MouseEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
       }
@@ -195,8 +175,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         setExportMenuOpen(false);
       }
     };
-    window.addEventListener("mousedown", handleClickOutside);
-    return () => window.removeEventListener("mousedown", handleClickOutside);
+    window.addEventListener("pointerdown", handleClickOutside, true);
+    return () => window.removeEventListener("pointerdown", handleClickOutside, true);
   }, []);
 
   const saveErrorCooldownRef = useRef(false);
@@ -288,8 +268,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           setMobileMenuOpen(false);
           return;
         }
-        if (activeMenu) {
-          setActiveMenu(null);
+        if (fileMenuOpen) {
+          setFileMenuOpen(false);
+        }
+        if (helpMenuOpen) {
+          setHelpMenuOpen(false);
         }
         if (userMenuOpen) {
           setUserMenuOpen(false);
@@ -301,7 +284,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showHelpModal, mobileMenuOpen, activeMenu, userMenuOpen, exportMenuOpen]);
+  }, [showHelpModal, mobileMenuOpen, fileMenuOpen, helpMenuOpen, userMenuOpen, exportMenuOpen]);
 
   const handleOpenShare = async () => {
     if (!user) {
@@ -413,6 +396,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       } catch (e) {
         console.error("Auth success save error:", e);
       }
+    } else if (pendingAction === "projects" && currentUser) {
+      setShowProjectsModal(true);
     } else if (pendingAction === "fork") {
       setCloudProjectId(null);
       setIsCloudSynced(false);
@@ -423,6 +408,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       }
     }
     setPendingAction(null);
+  };
+
+  const handleOpenProjectsModal = () => {
+    setFileMenuOpen(false);
+    setMobileMenuOpen(false);
+    setIsHardwareSheetOpen(false);
+    setIsPreferencesOpen(false);
+    if (!user) {
+      setAuthCustomMessage(t.auth.loginSubtitle || "Log in to view and open your saved projects");
+      setPendingAction("projects");
+      setShowAuthModal(true);
+      return;
+    }
+    setShowProjectsModal(true);
   };
 
   const handleOpenCloudProject = (proj: CloudProjectRecord) => {
@@ -469,15 +468,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       try {
         const content = event.target?.result as string;
         const project = FileAdapter.parse(content, file.name);
-        const format = file.name.endsWith(".smrl") ? "smrl" : "rflow";
-        loadProject(project, format);
+        loadProject(project, "rflow");
       } catch (err: any) {
         alert("Failed to load file: " + err.message);
       }
     };
     reader.readAsText(file);
     e.target.value = "";
-    setActiveMenu(null);
+    setFileMenuOpen(false);
   };
 
   const handleExportRflow = () => {
@@ -507,30 +505,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     };
     const jsonStr = FileAdapter.toRflow(project);
     downloadFile(jsonStr, `${projectTitle.toLowerCase().replace(/\s+/g, "_")}.rflow`, "application/json");
-    setActiveMenu(null);
-  };
-
-  const handleExportSmrl = () => {
-    if (isReadOnlyViewer) return;
-    const project = {
-      format: "relayflow" as const,
-      version: "1.0.0" as const,
-      metadata: {
-        title: projectTitle,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      settings: {
-        gridSize: 30,
-        wireRouting: wireRoutingMode,
-        theme,
-      },
-      nodes,
-      wires,
-    };
-    const smrlStr = FileAdapter.toSmrl(project);
-    downloadFile(smrlStr, `${projectTitle.toLowerCase().replace(/\s+/g, "_")}.smrl`, "application/json");
-    setActiveMenu(null);
+    setFileMenuOpen(false);
   };
 
   const handleNewCircuit = () => {
@@ -538,19 +513,19 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       resetCanvas();
       setProjectTitle("Untitled Circuit");
     }
-    setActiveMenu(null);
+    setFileMenuOpen(false);
   };
 
   const loadDolExample = async () => {
     try {
-      const resp = await fetch("/examples/dol-starter.smrl");
+      const resp = await fetch("/examples/dol-starter.rflow");
       const text = await resp.text();
-      const project = FileAdapter.parse(text, "DOL Starter Example.smrl");
-      loadProject(project, "smrl");
+      const project = FileAdapter.parse(text, "DOL Starter Example.rflow");
+      loadProject(project, "rflow");
     } catch (e: any) {
       alert("Failed to load example: " + e.message);
     }
-    setActiveMenu(null);
+    setFileMenuOpen(false);
   };
 
   const downloadFile = (content: string, filename: string, type: string) => {
@@ -573,633 +548,314 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     );
   };
 
-  const toggleMenu = (menu: string) => {
-    setActiveMenu((prev) => (prev === menu ? null : menu));
-  };
-
   return (
-    <header
-      className={`h-14 border-b px-4 flex items-center justify-between z-50 select-none transition-colors duration-150 ${
-        isDark
-          ? "border-white/10 bg-[#0c0e14]/95 text-white"
-          : "border-slate-200 bg-white/95 text-slate-800 shadow-sm"
-      }`}
-    >
+    <>
+      <header
+        className={`h-14 border-b px-4 flex items-center z-50 select-none backdrop-blur-md transition-colors duration-150 ${
+          isDark
+            ? "border-white/[0.08] bg-[#0a0a0a]/95 text-white"
+            : "border-slate-200/90 bg-white/95 text-slate-900"
+        }`}
+      >
       <input
         type="file"
         ref={fileInputRef}
         onChange={handleFileUpload}
-        accept=".rflow,.smrl,.json"
+        accept=".rflow,.json"
         className="hidden"
       />
 
-      {/* Left: Branding, Nav Menu Popovers, Project Name (Desktop) */}
-      <div className="hidden md:flex items-center gap-3">
-        {/* Branding Logo */}
-        <div className="flex items-center gap-2">
-          {!isReadOnlyViewer && onTogglePalette && (
-            <button
-              type="button"
-              onClick={onTogglePalette}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+      {/* DESKTOP NAVBAR (Left: Logo + File + Help + Editable Title | Right: Tools & Account) */}
+      <div className="hidden md:flex items-center justify-between w-full gap-4">
+        {/* LEFT ZONE: Logo + File Menu + Help Menu + Editable Project Title */}
+        <div className="flex items-center gap-2 min-w-0">
+          {/* Branding Logo */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden transition-colors ${
                 isDark
-                  ? "text-zinc-300 hover:text-white hover:bg-white/10"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  ? "bg-zinc-900 border-white/15 shadow-xs"
+                  : "bg-slate-50 border-slate-200/90 shadow-2xs"
               }`}
-              title={
-                isPaletteOpen
-                  ? locale === "id"
-                    ? `Sembunyikan Library Komponen (${modKey}+B)`
-                    : `Hide Component Library (${modKey}+B)`
-                  : locale === "id"
-                  ? `Tampilkan Library Komponen (${modKey}+B)`
-                  : `Show Component Library (${modKey}+B)`
+            >
+              <img src="/favicon.ico" alt="RelayFlow" className="w-4 h-4 object-contain" />
+            </div>
+            <span
+              className={`font-display font-semibold tracking-tight text-[15px] leading-none hidden lg:inline ${
+                isDark ? "text-white" : "text-slate-900"
+              }`}
+            >
+              RelayFlow
+            </span>
+          </div>
+
+          <div className={`h-4 w-px mx-1 shrink-0 ${isDark ? "bg-white/12" : "bg-slate-200"}`} />
+
+          {/* Menus: File & Help */}
+          <nav className="flex items-center gap-0.5 shrink-0">
+            {/* File Menu */}
+            <Dropdown
+              isOpen={fileMenuOpen}
+              onClose={() => setFileMenuOpen(false)}
+              align="left"
+              widthClassName="w-64"
+              trigger={
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !fileMenuOpen;
+                    setFileMenuOpen(next);
+                    if (next) {
+                      setHelpMenuOpen(false);
+                      setExportMenuOpen(false);
+                      setUserMenuOpen(false);
+                    }
+                  }}
+                  className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer border ${
+                    fileMenuOpen
+                      ? isDark
+                        ? "bg-white/12 border-white/15 text-white"
+                        : "bg-slate-100 border-slate-200 text-slate-900"
+                      : isDark
+                      ? "border-transparent text-zinc-300 hover:text-white hover:bg-white/[0.07]"
+                      : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/90"
+                  }`}
+                >
+                  <span>{t.navbar.file}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 opacity-60 transition-transform duration-150 ${
+                      fileMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
               }
-              aria-label="Toggle Component Library Sidebar"
             >
-              {isPaletteOpen ? (
-                <PanelLeftClose className="w-4 h-4" />
-              ) : (
-                <PanelLeftOpen className="w-4 h-4" />
-              )}
-            </button>
-          )}
-          <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden ${
-            isDark ? "bg-zinc-800 border-zinc-700" : "bg-slate-100 border-slate-200"
-          }`}>
-            <img src="/favicon.ico" alt="RelayFlow" className="w-5 h-5 object-contain" />
-          </div>
-          <span className={`font-bold tracking-tight text-base hidden sm:inline ${isDark ? "text-white" : "text-slate-900"}`}>
-            RelayFlow
-          </span>
-        </div>
-
-        <div className={`h-4 w-[1px] mx-1 ${isDark ? "bg-white/15" : "bg-slate-300"}`} />
-
-        {/* Top-Left Menubar Popovers (File, Edit, View, Help) */}
-        <nav ref={menuBarRef} className="flex items-center text-xs font-medium relative">
-          {/* File Menu */}
-          <div
-            className="relative"
-            onMouseEnter={() => setActiveMenu("file")}
-            onMouseLeave={() => setActiveMenu(null)}
-          >
-            <button
-              onClick={() => toggleMenu("file")}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${
-                activeMenu === "file"
-                  ? isDark ? "bg-white/15 text-white" : "bg-slate-100 text-slate-900"
-                  : isDark ? "text-zinc-300 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <span>{t.navbar.file}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-            </button>
-
-            {activeMenu === "file" && (
-              <div className="absolute left-0 top-full pt-1.5 z-50">
-                <div
-                  className={`w-56 rounded-xl border p-1 shadow-2xl animate-in fade-in zoom-in-95 duration-100 ${
-                    isDark
-                      ? "bg-[#161a23] border-white/15 text-zinc-200"
-                      : "bg-white border-slate-200 text-slate-700"
-                  }`}
-                >
-                {!isReadOnlyViewer && (
-                  <>
-                <button
-                  onClick={handleNewCircuit}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <FilePlus className="w-4 h-4 text-zinc-400" />
-                  <div className="flex-1 flex justify-between">
-                    <span>{t.navbar.newProject}</span>
-                    <span className="text-[10px] text-zinc-400 font-mono">{modKey}+N</span>
+              {/* Project Actions */}
+              {!isReadOnlyViewer && (
+                <>
+                  <div className="px-2.5 pt-1.5 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+                    {locale === "id" ? "Proyek" : "Project"}
                   </div>
-                </button>
 
-                <button
-                  onClick={() => {
-                    setActiveMenu(null);
-                    handleSaveProject();
-                  }}
-                  disabled={isReadOnlyViewer}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  } disabled:opacity-50 disabled:cursor-not-allowed`}
-                >
-                  <CloudUpload className="w-4 h-4 text-emerald-400" />
-                  <div className="flex-1 flex justify-between items-center">
-                    <span>{t.navbar.saveProject}</span>
-                    <span className="text-[10px] text-zinc-400 font-mono">{modKey}+S</span>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <FolderOpen className="w-4 h-4 text-zinc-400" />
-                  <div className="flex-1 flex justify-between">
-                    <span>{t.navbar.openProject}</span>
-                    <span className="text-[10px] text-zinc-400 font-mono">.rflow / .smrl</span>
-                  </div>
-                </button>
-
-                <button
-                  onClick={loadDolExample}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4 text-zinc-400" />
-                  <span>{t.navbar.loadDolExample}</span>
-                </button>
-
-                <div className={`my-1 h-[1px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-                <button
-                  onClick={handleExportRflow}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <Download className="w-4 h-4 text-zinc-400" />
-                  <div className="flex-1 flex justify-between items-center">
-                    <span>{t.navbar.saveRflow}</span>
-                    <span className="text-[10px] font-mono bg-white/10 text-zinc-300 px-1 py-0.5 rounded">Native</span>
-                  </div>
-                </button>
-
-                <button
-                  onClick={handleExportSmrl}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <Download className="w-4 h-4 text-zinc-400" />
-                  <div className="flex-1 flex justify-between items-center">
-                    <span>{t.navbar.exportSmrl}</span>
-                    <span className="text-[10px] font-mono bg-white/10 text-zinc-300 px-1 py-0.5 rounded">Simurelay</span>
-                  </div>
-                </button>
-                  </>
-                )}
-
-                <button
-                  onClick={handleExportBom}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <FileCode className="w-4 h-4 text-zinc-400" />
-                  <div className="flex-1 flex justify-between items-center">
-                    <span>{t.navbar.exportBom}</span>
-                    <span className="text-[10px] font-mono bg-white/10 text-zinc-300 px-1 py-0.5 rounded">Parts List</span>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setActiveMenu(null);
-                    setShowExportCadModal(true);
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <Printer className="w-4 h-4 text-zinc-400" />
-                  <div className="flex-1 flex justify-between items-center">
-                    <span>{t.navbar.exportCad}</span>
-                    <span className="text-[10px] font-mono bg-white/10 text-zinc-300 px-1 py-0.5 rounded">PDF/SVG</span>
-                  </div>
-                </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Edit Menu (Hidden in Read-Only Viewer Mode) */}
-          {!isReadOnlyViewer && (
-          <div
-            className="relative"
-            onMouseEnter={() => setActiveMenu("edit")}
-            onMouseLeave={() => setActiveMenu(null)}
-          >
-            <button
-              onClick={() => toggleMenu("edit")}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${
-                activeMenu === "edit"
-                  ? isDark ? "bg-white/15 text-white" : "bg-slate-100 text-slate-900"
-                  : isDark ? "text-zinc-300 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <span>{t.navbar.edit}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-            </button>
-
-            {activeMenu === "edit" && (
-              <div className="absolute left-0 top-full pt-1.5 z-50">
-                <div
-                  className={`w-52 rounded-xl border p-1 shadow-2xl animate-in fade-in zoom-in-95 duration-100 ${
-                    isDark
-                      ? "bg-[#161a23] border-white/15 text-zinc-200"
-                      : "bg-white border-slate-200 text-slate-700"
-                  }`}
-                >
-                <button
-                  onClick={() => { undo(); setActiveMenu(null); }}
-                  disabled={undoStack.length === 0}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs disabled:opacity-40 transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Undo2 className="w-3.5 h-3.5" />
-                    <span>{t.navbar.undoAction}</span>
-                  </div>
-                  <span className="text-[10px] text-zinc-400 font-mono">{modKey}+Z</span>
-                </button>
-
-                <button
-                  onClick={() => { redo(); setActiveMenu(null); }}
-                  disabled={redoStack.length === 0}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs disabled:opacity-40 transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Redo2 className="w-3.5 h-3.5" />
-                    <span>{t.navbar.redoAction}</span>
-                  </div>
-                  <span className="text-[10px] text-zinc-400 font-mono">{modKey}+Y</span>
-                </button>
-
-                <div className={`my-1 h-[1px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-                <button
-                  onClick={() => { duplicateSelection(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{t.navbar.duplicateSelection}</span>
-                  </div>
-                  <span className="text-[10px] text-zinc-400 font-mono">{modKey}+D</span>
-                </button>
-
-                <button
-                  onClick={() => { autoLayout(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-zinc-400" />
-                    <span className="font-medium">{t.navbar.autoLayout}</span>
-                  </div>
-                  <span className="text-[10px] text-zinc-400 font-mono">{isMac ? "⌥L" : "Alt+L"}</span>
-                </button>
-
-                <div className={`my-1 h-[1px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-                <button
-                  onClick={() => { selectAll(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <span>{t.navbar.selectAll}</span>
-                  <span className="text-[10px] text-zinc-400 font-mono">{modKey}+A</span>
-                </button>
-
-                <button
-                  onClick={() => { deleteSelection(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs ${
-                    isDark ? "text-zinc-300 hover:bg-white/10" : "text-slate-800 hover:bg-slate-100"
-                  } transition-colors`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Trash2 className="w-3.5 h-3.5 text-zinc-400" />
-                    <span>{t.navbar.deleteSelection}</span>
-                  </div>
-                  <span className="text-[10px] text-zinc-400 font-mono">Del</span>
-                </button>
-
-                <div className={`my-1 h-[1px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-                <button
-                  onClick={() => { renumberWires(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                  title="Renumber all wire nets sequentially (1, 2, 3...) from top to bottom"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold opacity-70">#</span>
-                    <span>{t.navbar.renumberWires}</span>
-                  </div>
-                </button>
-                </div>
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* View Menu */}
-          <div
-            className="relative"
-            onMouseEnter={() => setActiveMenu("view")}
-            onMouseLeave={() => setActiveMenu(null)}
-          >
-            <button
-              onClick={() => toggleMenu("view")}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${
-                activeMenu === "view"
-                  ? isDark ? "bg-white/15 text-white" : "bg-slate-100 text-slate-900"
-                  : isDark ? "text-zinc-300 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-              }`}
-            >
-              <span>{t.navbar.view}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-            </button>
-
-            {activeMenu === "view" && (
-              <div className="absolute left-0 top-full pt-1.5 z-50">
-                <div
-                  className={`w-56 rounded-xl border p-1 shadow-2xl animate-in fade-in zoom-in-95 duration-100 ${
-                    isDark
-                      ? "bg-[#161a23] border-white/15 text-zinc-200"
-                      : "bg-white border-slate-200 text-slate-700"
-                  }`}
-                >
-                <button
-                  onClick={() => { toggleTheme(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    {isDark ? <Sun className="w-4 h-4 text-zinc-400" /> : <Moon className="w-4 h-4 text-zinc-400" />}
-                    <span>{t.common.theme}: {isDark ? t.common.darkMode : t.common.lightMode}</span>
-                  </div>
-                </button>
-
-                <DropdownSubmenu
-                  label={t.navbar.dottedGrid}
-                  icon={<Grid className="w-4 h-4" />}
-                  checked={showGrid}
-                  onTriggerClick={() => toggleGrid()}
-                >
                   <DropdownItem
-                    icon={<Grid className="w-4 h-4" />}
-                    checked={showGrid}
-                    onClick={() => toggleGrid()}
+                    icon={<FilePlus className="w-4 h-4" />}
+                    shortcut={`${modKey}+N`}
+                    onClick={handleNewCircuit}
                   >
-                    {t.navbar.dottedGrid}
+                    {t.navbar.newProject}
+                  </DropdownItem>
+
+                  <DropdownItem
+                    icon={<FolderOpen className="w-4 h-4" />}
+                    onClick={handleOpenProjectsModal}
+                  >
+                    {t.navbar.openProject}
+                  </DropdownItem>
+
+                  <DropdownItem
+                    icon={<Upload className="w-4 h-4" />}
+                    shortcut=".rflow"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {locale === "id" ? "Impor Berkas..." : "Import File..."}
+                  </DropdownItem>
+
+                  <DropdownItem
+                    icon={<CloudUpload className="w-4 h-4" />}
+                    shortcut={`${modKey}+S`}
+                    disabled={isReadOnlyViewer}
+                    onClick={() => {
+                      setFileMenuOpen(false);
+                      handleSaveProject();
+                    }}
+                  >
+                    {t.navbar.saveProject}
+                  </DropdownItem>
+
+                  <DropdownItem
+                    icon={<Sparkles className="w-4 h-4" />}
+                    onClick={loadDolExample}
+                  >
+                    {t.navbar.loadDolExample}
                   </DropdownItem>
 
                   <DropdownSeparator />
+                </>
+              )}
 
-                  <DropdownItem
-                    icon={<Grid className="w-4 h-4 text-zinc-300" />}
-                    checked={showGrid && showMajorGrid}
-                    disabled={!showGrid}
-                    onClick={() => showGrid && toggleMajorGrid()}
-                  >
-                    {t.navbar.majorGrid}
-                  </DropdownItem>
-
-                  <DropdownItem
-                    icon={<Grid3x3 className="w-4 h-4 opacity-75" />}
-                    checked={showGrid && showSubGrid}
-                    disabled={!showGrid}
-                    onClick={() => showGrid && toggleSubGrid()}
-                  >
-                    {t.navbar.subGrid}
-                  </DropdownItem>
-                </DropdownSubmenu>
-
-                <button
-                  onClick={() => { togglePageView(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                  title="Toggle Draw.io-style A4 Page Sheets"
-                >
-                  <div className="flex items-center gap-2">
-                    <Grid2x2 className="w-4 h-4 text-zinc-400" />
-                    <span>{t.navbar.pageView}</span>
-                  </div>
-                  {pageViewEnabled && <Check className="w-3.5 h-3.5 text-zinc-400" />}
-                </button>
-
-                <button
-                  onClick={() => { toggleWireLabels(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                  title="Toggle CAD Wire Number Badges (1, 2, 3...)"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold opacity-70">#</span>
-                    <span>{t.navbar.wireNumbers}</span>
-                  </div>
-                  {showWireLabels && <Check className="w-3.5 h-3.5 text-zinc-400" />}
-                </button>
-
-                <div className={`my-1 h-[1px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-                {!isReadOnlyViewer && onTogglePalette && (
-                  <button
-                    onClick={() => { onTogglePalette(); setActiveMenu(null); }}
-                    className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                      isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      {isPaletteOpen ? (
-                        <PanelLeftClose className="w-4 h-4 text-zinc-400" />
-                      ) : (
-                        <PanelLeftOpen className="w-4 h-4 text-zinc-400" />
-                      )}
-                      <span>{locale === "id" ? "Library Komponen" : "Component Library"}</span>
-                    </div>
-                    <span className="text-[10px] text-zinc-400 font-mono">{modKey}+B</span>
-                  </button>
-                )}
-
-                <button
-                  onClick={() => {
-                    setActiveMenu(null);
-                    setExportMenuOpen(false);
-                    setUserMenuOpen(false);
-                    setIsPreferencesOpen(true);
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <SlidersHorizontal className="w-4 h-4 text-zinc-400" />
-                    <span>{locale === "id" ? "Preferensi Tampilan" : "View Preferences"}</span>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => { onResetZoom(); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <span>{t.navbar.resetZoom}</span>
-                  <span className="text-[10px] text-zinc-400 font-mono">{modKey}+0</span>
-                </button>
-                </div>
+              {/* Export Section */}
+              <div className="px-2.5 pt-1 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+                {locale === "id" ? "Ekspor" : "Export"}
               </div>
-            )}
-          </div>
 
-          {/* Help Menu */}
+              {!isReadOnlyViewer && (
+                <DropdownItem
+                  icon={<Download className="w-4 h-4" />}
+                  shortcut="Native"
+                  onClick={handleExportRflow}
+                >
+                  {t.navbar.saveRflow}
+                </DropdownItem>
+              )}
+
+              <DropdownItem
+                icon={<FileCode className="w-4 h-4" />}
+                shortcut="CSV"
+                onClick={() => {
+                  setFileMenuOpen(false);
+                  handleExportBom();
+                }}
+              >
+                {t.navbar.exportBom}
+              </DropdownItem>
+
+              <DropdownItem
+                icon={<Printer className="w-4 h-4" />}
+                shortcut="PDF/SVG"
+                onClick={() => {
+                  setFileMenuOpen(false);
+                  setShowExportCadModal(true);
+                }}
+              >
+                {t.navbar.exportCad}
+              </DropdownItem>
+
+              {!isReadOnlyViewer && onTogglePalette && (
+                <>
+                  <DropdownSeparator />
+                  <DropdownItem
+                    icon={
+                      isPaletteOpen ? (
+                        <PanelLeftClose className="w-4 h-4" />
+                      ) : (
+                        <PanelLeftOpen className="w-4 h-4" />
+                      )
+                    }
+                    shortcut={`${modKey}+B`}
+                    onClick={() => {
+                      onTogglePalette();
+                      setFileMenuOpen(false);
+                    }}
+                  >
+                    {locale === "id" ? "Library Komponen" : "Component Library"}
+                  </DropdownItem>
+                </>
+              )}
+            </Dropdown>
+
+            {/* Help Menu */}
+            <Dropdown
+              isOpen={helpMenuOpen}
+              onClose={() => setHelpMenuOpen(false)}
+              align="left"
+              widthClassName="w-56"
+              trigger={
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !helpMenuOpen;
+                    setHelpMenuOpen(next);
+                    if (next) {
+                      setFileMenuOpen(false);
+                      setExportMenuOpen(false);
+                      setUserMenuOpen(false);
+                    }
+                  }}
+                  className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer border ${
+                    helpMenuOpen
+                      ? isDark
+                        ? "bg-white/12 border-white/15 text-white"
+                        : "bg-slate-100 border-slate-200 text-slate-900"
+                      : isDark
+                      ? "border-transparent text-zinc-300 hover:text-white hover:bg-white/[0.07]"
+                      : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/90"
+                  }`}
+                >
+                  <span>{t.navbar.help}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 opacity-60 transition-transform duration-150 ${
+                      helpMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+              }
+            >
+              <DropdownItem
+                icon={<HelpCircle className="w-4 h-4" />}
+                onClick={() => {
+                  setShowHelpModal(true);
+                  setHelpMenuOpen(false);
+                }}
+              >
+                {t.navbar.keyboardShortcuts}
+              </DropdownItem>
+
+              {onOpenChangelog && (
+                <DropdownItem
+                  icon={<Sparkles className="w-4 h-4" />}
+                  onClick={() => {
+                    onOpenChangelog();
+                    setHelpMenuOpen(false);
+                  }}
+                >
+                  {locale === "id" ? "Pembaruan (Changelog)" : "What's New"}
+                </DropdownItem>
+              )}
+
+              <DropdownSeparator />
+
+              <div className="px-2.5 py-1.5 flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                <span>RelayFlow v1.3.0</span>
+                <span>.rflow</span>
+              </div>
+            </Dropdown>
+          </nav>
+
+          <div className={`h-4 w-px mx-1 shrink-0 ${isDark ? "bg-white/12" : "bg-slate-200"}`} />
+
+          {/* Editable Project Title (Left) */}
           <div
-            className="relative"
-            onMouseEnter={() => setActiveMenu("help")}
-            onMouseLeave={() => setActiveMenu(null)}
+            className={`group flex items-center gap-2 h-8 rounded-xl border px-2.5 transition-all duration-150 min-w-0 ${
+              isDark
+                ? "bg-white/[0.03] border-white/[0.08] hover:border-white/20 hover:bg-white/[0.05] focus-within:border-white/30 focus-within:bg-[#121212] focus-within:ring-2 focus-within:ring-white/5 text-zinc-100"
+                : "bg-slate-50/80 border-slate-200/80 hover:border-slate-300 hover:bg-white focus-within:border-slate-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/5 text-slate-900"
+            }`}
           >
-            <button
-              onClick={() => toggleMenu("help")}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 ${
-                activeMenu === "help"
-                  ? isDark ? "bg-white/15 text-white" : "bg-slate-100 text-slate-900"
-                  : isDark ? "text-zinc-300 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            <FileCode className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <input
+              type="text"
+              value={projectTitle}
+              onChange={(e) => setProjectTitle(e.target.value)}
+              disabled={isReadOnlyViewer}
+              placeholder="Untitled Circuit"
+              aria-label="Project title"
+              className="bg-transparent border-none focus:outline-none w-32 sm:w-40 lg:w-48 text-xs font-semibold text-left truncate disabled:opacity-75 disabled:cursor-not-allowed"
+              title={isReadOnlyViewer ? "Circuit Title (Read-Only)" : "Click to rename project"}
+            />
+            {!isReadOnlyViewer && (
+              <Pencil className="w-3 h-3 text-zinc-400 shrink-0 opacity-0 group-hover:opacity-70 group-focus-within:opacity-0 transition-opacity pointer-events-none" />
+            )}
+            <span
+              className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md uppercase font-semibold tracking-wide shrink-0 ${
+                isDark
+                  ? "bg-white/10 text-zinc-300"
+                  : "bg-slate-200/70 text-slate-700"
               }`}
             >
-              <span>{t.navbar.help}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-            </button>
-
-            {activeMenu === "help" && (
-              <div className="absolute left-0 top-full pt-1.5 z-50">
-                <div
-                  className={`w-52 rounded-xl border p-1 shadow-2xl animate-in fade-in zoom-in-95 duration-100 ${
-                    isDark
-                      ? "bg-[#161a23] border-white/15 text-zinc-200"
-                      : "bg-white border-slate-200 text-slate-700"
-                  }`}
-                >
-                <button
-                  onClick={() => { setShowHelpModal(true); setActiveMenu(null); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2 text-xs transition-colors ${
-                    isDark ? "hover:bg-white/10 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  <HelpCircle className="w-4 h-4 text-zinc-400" />
-                  <span>{t.navbar.keyboardShortcuts}</span>
-                </button>
-
-                {onOpenChangelog && (
-                  <button
-                    onClick={() => { onOpenChangelog(); setActiveMenu(null); }}
-                    className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-2 text-xs transition-colors ${
-                      isDark ? "hover:bg-white/10 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
-                    }`}
-                  >
-                    <Sparkles className="w-4 h-4 text-zinc-400" />
-                    <span>{locale === "id" ? "Pembaruan (Changelog)" : "What's New"}</span>
-                  </button>
-                )}
-
-                <div className={`my-1 h-[1px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-
-                <div className="px-3 py-1.5 text-[11px] text-zinc-400">
-                  <div className="font-semibold text-zinc-200">RelayFlow v1.2.0</div>
-                  <div className="text-[10px] text-zinc-500">Dual .rflow & .smrl engine</div>
-                </div>
-                </div>
-              </div>
-            )}
+              .{fileFormat}
+            </span>
           </div>
-        </nav>
-
-        {/* Project Name Pill */}
-        <div
-          className={`flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs shadow-xs transition-colors ${
-            isDark
-              ? "bg-[#131620] border-white/10 hover:border-white/20 focus-within:border-white/30 text-zinc-200"
-              : "bg-white border-slate-200 hover:border-slate-300 focus-within:border-slate-400 text-slate-800"
-          }`}
-        >
-          <FileCode className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <input
-            type="text"
-            value={projectTitle}
-            onChange={(e) => setProjectTitle(e.target.value)}
-            disabled={isReadOnlyViewer}
-            className="bg-transparent border-none focus:outline-none w-28 sm:w-36 font-semibold truncate disabled:opacity-80 disabled:cursor-not-allowed"
-            title={isReadOnlyViewer ? "Circuit Title (Read-Only)" : "Click to rename project"}
-          />
-          <span className={`font-mono text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold shrink-0 ${
-            isDark ? "bg-white/10 text-zinc-300" : "bg-slate-100 text-slate-700"
-          }`}>
-            .{fileFormat}
-          </span>
-        </div>
-      </div>
-
-      {/* Right Controls: Zoom, Language, Theme, Cloud Autosave Indicator, Share & Export, and Login */}
-      <div className="hidden md:flex items-center gap-2">
-        {/* 1. Zoom Controls (Border Group) */}
-        <div
-          className={`flex items-center rounded-lg border shadow-xs text-xs font-mono overflow-hidden transition-colors ${
-            isDark
-              ? "bg-[#131620] border-white/10 text-zinc-200"
-              : "bg-white border-slate-200 text-slate-800"
-          }`}
-        >
-          <button
-            onClick={onZoomOut}
-            className={`p-1.5 transition-colors cursor-pointer ${
-              isDark ? "text-zinc-300 hover:text-white hover:bg-white/10" : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-            title="Zoom Out"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={onResetZoom}
-            className={`px-2 py-1 font-medium cursor-pointer transition-colors ${
-              isDark
-                ? "text-zinc-200 hover:text-white hover:bg-white/5"
-                : "text-slate-800 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-            title="Reset Zoom"
-          >
-            {Math.round(zoomScale * 100)}%
-          </button>
-          <button
-            onClick={onZoomIn}
-            className={`p-1.5 transition-colors cursor-pointer ${
-              isDark ? "text-zinc-300 hover:text-white hover:bg-white/10" : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-            title="Zoom In"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
         </div>
 
-        {/* 2. Language Switcher (Icon-Only, Borderless, Shadowless) */}
+        {/* RIGHT ZONE: Language, Theme, Hardware, Preferences, Cloud Sync, Share & Export, Auth */}
+        <div className="flex items-center gap-1.5 shrink-0">
+        {/* 1. Language Switcher (Icon-Only, Borderless, Shadowless) */}
         <button
           onClick={toggleLocale}
           className={`p-2 rounded-xl transition-colors cursor-pointer ${
             isDark
-              ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200 hover:text-white"
-              : "bg-white hover:bg-slate-100 text-slate-800"
+              ? "text-zinc-400 hover:text-white hover:bg-white/10 border border-transparent"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
           }`}
           title={locale === "id" ? "Switch to English" : "Ganti ke Bahasa Indonesia"}
         >
@@ -1211,8 +867,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           onClick={toggleTheme}
           className={`p-2 rounded-xl transition-colors cursor-pointer ${
             isDark
-              ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200 hover:text-white"
-              : "bg-white hover:bg-slate-100 text-slate-800"
+              ? "text-zinc-400 hover:text-white hover:bg-white/10 border border-transparent"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
           }`}
           title={`Switch to ${isDark ? "Light" : "Dark"} Mode`}
         >
@@ -1232,8 +888,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 ? "bg-white text-black"
                 : "bg-slate-900 text-white"
               : isDark
-              ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200 hover:text-white"
-              : "bg-white hover:bg-slate-100 text-slate-800"
+              ? "text-zinc-400 hover:text-white hover:bg-white/10 border border-transparent"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
           }`}
           title={locale === "id" ? "Inspeksi Perangkat & BOM" : "Hardware Inspector & BOM"}
         >
@@ -1253,8 +909,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 ? "bg-white text-black"
                 : "bg-slate-900 text-white"
               : isDark
-              ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200 hover:text-white"
-              : "bg-white hover:bg-slate-100 text-slate-800"
+              ? "text-zinc-400 hover:text-white hover:bg-white/10 border border-transparent"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
           }`}
           title={locale === "id" ? "Preferensi Tampilan (Tebal Kawat, Label, Grid)" : "View Preferences (Wire Width, Labels, Grid)"}
         >
@@ -1268,8 +924,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             disabled={isSaving}
             className={`p-2 rounded-xl transition-all cursor-pointer flex items-center justify-center ${
               isDark
-                ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200 hover:text-white"
-                : "bg-white hover:bg-slate-100 text-slate-800"
+                ? "text-zinc-400 hover:text-white hover:bg-white/10 border border-transparent"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
             }`}
             title={
               !user
@@ -1306,11 +962,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             className={`p-2 rounded-xl transition-colors cursor-pointer ${
               exportMenuOpen
                 ? isDark
-                  ? "bg-[#1c202e] text-white"
+                  ? "bg-[#171717] text-white"
                   : "bg-slate-100 text-slate-900"
                 : isDark
-                ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200 hover:text-white"
-                : "bg-white hover:bg-slate-100 text-slate-800"
+                ? "text-zinc-400 hover:text-white hover:bg-white/10 border border-transparent"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
             }`}
             title="Share & Export"
           >
@@ -1321,7 +977,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <div
               className={`absolute right-0 top-full mt-2 w-56 rounded-xl border p-1.5 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 select-none ${
                 isDark
-                  ? "bg-[#131620] border-white/15 text-zinc-200 shadow-black/80"
+                  ? "bg-[#0f0f0f] border-white/15 text-zinc-200 shadow-black/80"
                   : "bg-white border-slate-300 text-slate-800 shadow-slate-900/15"
               }`}
             >
@@ -1337,10 +993,16 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <CloudUpload className="w-4 h-4 text-emerald-400" />
+                    <CloudUpload className="w-4 h-4 text-zinc-400" />
                     <span>{t.navbar.saveProject}</span>
                   </div>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded border ${
+                      isDark
+                        ? "bg-white/10 text-zinc-300 border-white/10"
+                        : "bg-slate-100 text-slate-600 border-slate-200"
+                    }`}
+                  >
                     {modKey}+S
                   </span>
                 </button>
@@ -1357,10 +1019,16 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Share2 className="w-4 h-4 text-blue-400" />
+                  <Share2 className="w-4 h-4 text-zinc-400" />
                   <span>{t.share.title}</span>
                 </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <span
+                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded border ${
+                    isDark
+                      ? "bg-white/10 text-zinc-300 border-white/10"
+                      : "bg-slate-100 text-slate-600 border-slate-200"
+                  }`}
+                >
                   Link
                 </span>
               </button>
@@ -1368,45 +1036,24 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               <div className={`my-1 h-[1px] ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
 
               {!isReadOnlyViewer && (
-                <>
-              {/* Export .rflow */}
-              <button
-                onClick={() => {
-                  setExportMenuOpen(false);
-                  handleExportRflow();
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                  isDark ? "hover:bg-white/10 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Download className="w-4 h-4 text-zinc-400" />
-                  <span>{t.navbar.saveRflow}</span>
-                </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-zinc-300 border border-white/10">
-                  .rflow
-                </span>
-              </button>
-
-              {/* Export .smrl */}
-              <button
-                onClick={() => {
-                  setExportMenuOpen(false);
-                  handleExportSmrl();
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                  isDark ? "hover:bg-white/10 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Download className="w-4 h-4 text-zinc-400" />
-                  <span>{t.navbar.exportSmrl}</span>
-                </div>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-zinc-300 border border-white/10">
-                  .smrl
-                </span>
-              </button>
-                </>
+                /* Export .rflow */
+                <button
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportRflow();
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
+                    isDark ? "hover:bg-white/10 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Download className="w-4 h-4 text-zinc-400" />
+                    <span>{t.navbar.saveRflow}</span>
+                  </div>
+                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-zinc-300 border border-white/10">
+                    .rflow
+                  </span>
+                </button>
               )}
 
               {/* Export BOM */}
@@ -1450,26 +1097,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           )}
         </div>
 
-        {/* 6. My Projects (Icon-Only Solid Button, Borderless, Shadowless) */}
-        {user && (
-          <button
-            onClick={() => {
-              setIsHardwareSheetOpen(false);
-              setIsPreferencesOpen(false);
-              setShowProjectsModal(true);
-            }}
-            className={`p-2 rounded-xl transition-colors cursor-pointer ${
-              isDark
-                ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200 hover:text-white"
-                : "bg-white hover:bg-slate-100 text-slate-800"
-            }`}
-            title={t.cloudNavbar.myProjects}
-          >
-            <FolderOpen className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* 7. Open in Editor (Owner Only, when opening own shared link) */}
+        {/* 6. Open in Editor (Owner Only, when opening own shared link) */}
         {isReadOnlyViewer && isProjectOwner && (
           <button
             onClick={handleOpenInEditor}
@@ -1483,7 +1111,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
         {/* Viewer Mode Pill (if in Viewer Mode) */}
         {isReadOnlyViewer && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-medium bg-[#0b1c2e] text-sky-300">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-medium bg-[#0d0d0d] text-sky-300">
             <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
             <span>{locale === "id" ? "View Only" : "View Only"}</span>
           </div>
@@ -1523,8 +1151,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               }}
               className={`p-1 rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
                 isDark
-                  ? "bg-[#131620] hover:bg-[#1c202e] text-zinc-200"
-                  : "bg-white hover:bg-slate-100 text-slate-800"
+                  ? "bg-[#0f0f0f] hover:bg-[#171717] text-zinc-200"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent"
               }`}
               title={user.email || "Account"}
             >
@@ -1538,7 +1166,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               <div
                 className={`absolute right-0 top-full mt-2 w-52 rounded-xl border p-1.5 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 select-none ${
                   isDark
-                    ? "bg-[#131620] border-white/15 text-zinc-200 shadow-black/80"
+                    ? "bg-[#0f0f0f] border-white/15 text-zinc-200 shadow-black/80"
                     : "bg-white border-slate-300 text-slate-800 shadow-slate-900/15"
                 }`}
               >
@@ -1574,6 +1202,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* MOBILE COMPACT HEADER (Visible only on screens < md) */}
@@ -1588,7 +1217,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <div
             className={`min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs shadow-xs transition-colors ${
               isDark
-                ? "bg-[#131620] border-white/10 hover:border-white/20 focus-within:border-white/30 text-zinc-200"
+                ? "bg-[#0f0f0f] border-white/10 hover:border-white/20 focus-within:border-white/30 text-zinc-200"
                 : "bg-white border-slate-200 hover:border-slate-300 focus-within:border-slate-400 text-slate-800"
             }`}
           >
@@ -1640,7 +1269,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               isHardwareSheetOpen
                 ? isDark ? "bg-white text-black" : "bg-slate-900 text-white"
                 : isDark
-                ? "bg-[#151922] text-zinc-300"
+                ? "bg-[#101010] text-zinc-300"
                 : "bg-slate-100 text-slate-700"
             }`}
             title="Toggle Hardware Inspector & BOM"
@@ -1655,7 +1284,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               isPaletteOpen
                 ? isDark ? "bg-white text-black" : "bg-slate-900 text-white"
                 : isDark
-                ? "bg-[#151922] text-zinc-300"
+                ? "bg-[#101010] text-zinc-300"
                 : "bg-slate-100 text-slate-700"
             }`}
             title="Toggle Components Palette"
@@ -1668,7 +1297,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             onClick={() => setMobileMenuOpen(true)}
             className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
               isDark
-                ? "bg-[#151922] text-zinc-300"
+                ? "bg-[#101010] text-zinc-300"
                 : "bg-slate-100 text-slate-700"
             }`}
             title="Open Menu"
@@ -1677,6 +1306,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           </button>
         </div>
       </div>
+      </header>
 
       {/* MOBILE FULL DRAWER NAVIGATION PANEL */}
       {mobileMenuOpen && (
@@ -1690,7 +1320,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {/* Drawer Content */}
           <div
             className={`relative ml-auto w-[85vw] max-w-sm h-full flex flex-col p-4 shadow-2xl overflow-y-auto transition-transform z-10 ${
-              isDark ? "bg-[#0f121a] text-white border-l border-white/10" : "bg-white text-slate-900 border-l border-slate-200"
+              isDark ? "bg-[#0c0c0c] text-white border-l border-white/10" : "bg-white text-slate-900 border-l border-slate-200"
             }`}
           >
             {/* Drawer Header */}
@@ -1715,7 +1345,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
             {/* Simulation Controls Section */}
             <div className="mb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Simulation</div>
+              <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-2">Simulation</div>
               <div className="grid grid-cols-3 gap-2">
                 {isSimulating ? (
                   <button
@@ -1763,7 +1393,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             {/* Quick Actions (Auto layout, Undo, Redo) - Editor Only */}
             {!isReadOnlyViewer && (
             <div className="mb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Circuit Actions</div>
+              <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-2">Circuit Actions</div>
               <div className="space-y-1.5">
                 <button
                   onClick={() => { autoLayout(); setMobileMenuOpen(false); }}
@@ -1808,7 +1438,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
             {/* Cloud & Sharing Mobile Section */}
             <div className="mb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Cloud & Sharing</div>
+              <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-2">Cloud & Sharing</div>
               <div className="space-y-1.5 text-xs">
                 {isReadOnlyViewer ? (
                   isProjectOwner ? (
@@ -1820,7 +1450,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                       <span>{locale === "id" ? "Buka di Editor" : "Open in Editor"}</span>
                     </button>
                   ) : (
-                    <div className="w-full flex items-center justify-center gap-1.5 p-2 rounded-xl text-[11px] font-mono bg-[#0b1c2e] text-sky-300">
+                    <div className="w-full flex items-center justify-center gap-1.5 p-2 rounded-xl text-[11px] font-mono bg-[#0d0d0d] text-sky-300">
                       <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
                       <span>View Only</span>
                     </div>
@@ -1830,9 +1460,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     <button
                       onClick={() => { setMobileMenuOpen(false); handleSaveProject(); }}
                       className={`w-full flex items-center gap-2 p-2 rounded-xl border ${
-                        justSaved
-                          ? "bg-emerald-500/20 border-emerald-500 text-emerald-400"
-                          : isDark
+                        isDark
                           ? "bg-white/5 border-white/10 text-zinc-200"
                           : "bg-slate-100 border-slate-200 text-slate-800"
                       }`}
@@ -1840,9 +1468,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                       {isSaving ? (
                         <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
                       ) : justSaved ? (
-                        <Check className="w-4 h-4 text-emerald-400" />
+                        <Check className="w-4 h-4 text-zinc-400" />
                       ) : (
-                        <CloudUpload className="w-4 h-4 text-emerald-400" />
+                        <CloudUpload className="w-4 h-4 text-zinc-400" />
                       )}
                       <span>
                         {isSaving
@@ -1859,7 +1487,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                         isDark ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200"
                       }`}
                     >
-                      <Share2 className="w-4 h-4 text-blue-400" />
+                      <Share2 className="w-4 h-4 text-zinc-400" />
                       <span>{t.share.title}</span>
                     </button>
 
@@ -1900,7 +1528,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
             {/* File Operations */}
             <div className="mb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">{t.navbar.file}</div>
+              <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-2">{t.navbar.file}</div>
               <div className="space-y-1 text-xs">
                 {!isReadOnlyViewer && (
                   <>
@@ -1914,13 +1542,22 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <span>{t.navbar.newProject}</span>
                 </button>
                 <button
-                  onClick={() => { fileInputRef.current?.click(); setMobileMenuOpen(false); }}
+                  onClick={handleOpenProjectsModal}
                   className={`w-full text-left p-2 rounded-xl flex items-center gap-2.5 ${
                     isDark ? "hover:bg-white/10" : "hover:bg-slate-100"
                   }`}
                 >
                   <FolderOpen className="w-4 h-4 text-zinc-400" />
                   <span>{t.navbar.openProject}</span>
+                </button>
+                <button
+                  onClick={() => { fileInputRef.current?.click(); setMobileMenuOpen(false); }}
+                  className={`w-full text-left p-2 rounded-xl flex items-center gap-2.5 ${
+                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100"
+                  }`}
+                >
+                  <Upload className="w-4 h-4 text-zinc-400" />
+                  <span>{locale === "id" ? "Impor Berkas..." : "Import File..."}</span>
                 </button>
                 <button
                   onClick={() => { loadDolExample(); setMobileMenuOpen(false); }}
@@ -1942,18 +1579,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     <span>{t.navbar.saveRflow}</span>
                   </div>
                   <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Native</span>
-                </button>
-                <button
-                  onClick={() => { handleExportSmrl(); setMobileMenuOpen(false); }}
-                  className={`w-full text-left p-2 rounded-xl flex items-center justify-between ${
-                    isDark ? "hover:bg-white/10" : "hover:bg-slate-100"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Download className="w-4 h-4 text-zinc-400" />
-                    <span>{t.navbar.exportSmrl}</span>
-                  </div>
-                  <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Simurelay</span>
                 </button>
                   </>
                 )}
@@ -1986,7 +1611,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
             {/* View & Appearance Settings */}
             <div className="mb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">{t.navbar.view}</div>
+              <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-2">{t.navbar.view}</div>
               <div className="space-y-1.5 text-xs">
                 {/* View Preferences Drawer Trigger Mobile */}
                 <button
@@ -2125,7 +1750,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl animate-in zoom-in-95 duration-150 ${
-              isDark ? "bg-[#131620] border-white/15 text-white" : "bg-white border-slate-200 text-slate-800"
+              isDark ? "bg-[#0f0f0f] border-white/15 text-white" : "bg-white border-slate-200 text-slate-800"
             }`}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
@@ -2145,15 +1770,19 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <div className="space-y-2 text-xs">
               <div className="flex justify-between py-1 border-b border-white/5">
                 <span className="text-zinc-400">Pan Canvas</span>
-                <span className="font-mono bg-white/10 px-2 py-0.5 rounded">Space + Drag / Mid Click</span>
+                <span className="font-mono bg-white/10 px-2 py-0.5 rounded">Scroll / Space + Drag</span>
               </div>
               <div className="flex justify-between py-1 border-b border-white/5">
                 <span className="text-zinc-400">Zoom In / Out</span>
-                <span className="font-mono bg-white/10 px-2 py-0.5 rounded">Mouse Wheel</span>
+                <span className="font-mono bg-white/10 px-2 py-0.5 rounded">{modKey} + Scroll / Pinch</span>
               </div>
               <div className="flex justify-between py-1 border-b border-white/5">
                 <span className="text-zinc-400">Rotate Selected Component</span>
                 <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-[11px]">Popover / Toolbar</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-white/5">
+                <span className="text-zinc-400">Copy / Paste</span>
+                <span className="font-mono bg-white/10 px-2 py-0.5 rounded">{modKey}+C / {modKey}+V</span>
               </div>
               <div className="flex justify-between py-1 border-b border-white/5">
                 <span className="text-zinc-400">Duplicate Selection</span>
@@ -2192,6 +1821,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 };

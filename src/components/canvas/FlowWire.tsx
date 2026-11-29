@@ -41,6 +41,13 @@ interface FlowWireProps {
     e: React.MouseEvent
   ) => void;
   onStartDragTapPoint?: (wire: CircuitWire, tapPoint: Point, e: React.MouseEvent) => void;
+  onStartDragSegment?: (
+    wire: CircuitWire,
+    segmentIndex: number,
+    orientation: "horizontal" | "vertical",
+    points: Point[],
+    e: React.MouseEvent
+  ) => void;
 }
 
 function areWirePropsEqual(prev: FlowWireProps, next: FlowWireProps): boolean {
@@ -160,6 +167,7 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
   onWireLeave,
   onStartDragCorner,
   onStartDragTapPoint,
+  onStartDragSegment,
 }) => {
   const selectWire = useCircuitStore((s) => s.selectWire);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
@@ -167,7 +175,8 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
   const hasWireDraft = useCircuitStore((s) => Boolean(s.wireDraft));
   const connectWireToWire = useCircuitStore((s) => s.connectWireToWire);
   const theme = useCircuitStore((s) => s.theme);
-  const wireThickness = useCircuitStore((s) => s.canvasPreferences.wireThickness);
+  const rawWireThickness = useCircuitStore((s) => s.canvasPreferences.wireThickness);
+  const wireThickness = Math.max(3, typeof rawWireThickness === "number" ? rawWireThickness : 3);
   const highlightCrossings = useCircuitStore((s) => s.canvasPreferences.highlightCrossings);
   const blueNeutralWires = useCircuitStore((s) => s.canvasPreferences.blueNeutralWires);
   const isDark = theme === "dark";
@@ -332,7 +341,7 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
     if (isHot) {
       return blueNeutralWires && isNeutralReturn ? "#3b82f6" : "#ef4444";
     }
-    return isDark ? "#94a3b8" : "#334155"; // Uniform idle schematic wire
+    return isDark ? "#8c8c8c" : "#262626"; // Uniform idle schematic wire
   };
 
   const wireColor = getWireColor();
@@ -419,10 +428,10 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
           stroke={wireColor}
           strokeWidth={
             isSelected
-              ? (typeof wireThickness === "number" ? wireThickness : 2) + 2
+              ? (typeof wireThickness === "number" ? wireThickness : 3) + 2
               : isHovered
-              ? (typeof wireThickness === "number" ? wireThickness : 2) + 1.5
-              : typeof wireThickness === "number" ? wireThickness : 2
+              ? (typeof wireThickness === "number" ? wireThickness : 3) + 1.5
+              : typeof wireThickness === "number" ? wireThickness : 3
           }
           strokeOpacity={isSelected ? 0.35 : isHovered ? 0.25 : 1}
           strokeLinecap="round"
@@ -437,13 +446,61 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
         stroke={wireColor}
         strokeWidth={
           isSelected
-            ? (typeof wireThickness === "number" ? wireThickness : 2) + 0.5
-            : typeof wireThickness === "number" ? wireThickness : 2
+            ? (typeof wireThickness === "number" ? wireThickness : 3) + 0.5
+            : typeof wireThickness === "number" ? wireThickness : 3
         }
         strokeLinecap="round"
         strokeLinejoin="round"
         className="transition-colors group-hover:stroke-amber-400"
       />
+
+      {/* 4.5 Direct Per-Segment Drag Hit Overlays (Horizontal -> Up/Down, Vertical -> Left/Right) */}
+      {!isReadOnlyViewer &&
+        !isSimulating &&
+        !hasWireDraft &&
+        routingMode === "orthogonal" &&
+        onStartDragSegment &&
+        routed.points &&
+        routed.points.length >= 2 &&
+        routed.points.slice(0, -1).map((a, segIdx) => {
+          const b = routed.points[segIdx + 1];
+          if (Math.hypot(b.x - a.x, b.y - a.y) < 2) return null;
+          const isVert = Math.abs(a.x - b.x) < 0.5;
+          const orientation: "horizontal" | "vertical" = isVert ? "vertical" : "horizontal";
+          return (
+            <line
+              key={`seg-drag-${segIdx}`}
+              x1={a.x}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              stroke="transparent"
+              strokeWidth={14}
+              strokeLinecap="butt"
+              className={
+                orientation === "horizontal"
+                  ? "cursor-ns-resize pointer-events-auto"
+                  : "cursor-ew-resize pointer-events-auto"
+              }
+              onMouseDown={(e) => {
+                if (e.button !== 0) return;
+                e.stopPropagation();
+                e.preventDefault();
+                selectWire(wire.id, e.shiftKey);
+                onStartDragSegment(wire, segIdx, orientation, routed.points, e);
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                selectWire(wire.id, e.shiftKey);
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onContextMenu?.(wire, e);
+              }}
+            />
+          );
+        })}
 
       {/* 5. Active Current Animation (Flowing Dashes from Source to Neutral/Load) */}
       {isHot && isSimulating && (
@@ -451,7 +508,7 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
           d={displaySvgPath}
           fill="none"
           stroke="#ffffff"
-          strokeWidth={typeof wireThickness === "number" ? wireThickness : 2}
+          strokeWidth={typeof wireThickness === "number" ? wireThickness : 3}
           strokeDasharray="4, 8"
           strokeLinecap="round"
           className={
@@ -506,7 +563,7 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
             cy={p2.y}
             r={isHovered || isSelected ? 5 : 4}
             fill={isHovered ? "#f59e0b" : wireColor}
-            stroke={isDark ? "#090b10" : "#ffffff"}
+            stroke={isDark ? "#070707" : "#ffffff"}
             strokeWidth={1.5}
             className="transition-colors drop-shadow-sm"
           />
@@ -539,7 +596,7 @@ export const FlowWire: React.FC<FlowWireProps> = React.memo(({
               {/* Outer ring */}
               <circle
                 r={6}
-                fill={isDark ? "#111827" : "#ffffff"}
+                fill={isDark ? "#0f0f0f" : "#ffffff"}
                 stroke="#f59e0b"
                 strokeWidth={2}
                 className="drop-shadow-sm transition-colors group-hover/handle:stroke-amber-300"

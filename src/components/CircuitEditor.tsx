@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { TopNavbar } from "@/components/layout/TopNavbar";
 import { SubToolbar } from "@/components/layout/SubToolbar";
+import { StatusFooter } from "@/components/layout/StatusFooter";
 import { NodePalette } from "@/components/sidebar/NodePalette";
 import { FlowCanvas } from "@/components/canvas/FlowCanvas";
 import { HardwareSheet } from "@/components/layout/HardwareSheet";
@@ -27,8 +28,17 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
   const [panOffset, setPanOffset] = useState({ x: 100, y: 15 });
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
+  const [showMiniMap, setShowMiniMap] = useState(false);
+  const [probeActive, setProbeActive] = useState(false);
+  const zoomToFitRef = useRef<(() => void) | null>(null);
   const [loadingViewerProject, setLoadingViewerProject] = useState(Boolean(viewerProjectId));
   const [projectNotFound, setProjectNotFound] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth >= 768) {
+      setShowMiniMap(true);
+    }
+  }, []);
 
   const theme = useCircuitStore((state) => state.theme);
   const isReadOnlyViewer = useCircuitStore((state) => state.isReadOnlyViewer);
@@ -160,7 +170,7 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
     return (
       <div
         className={`flex flex-col items-center justify-center h-dvh w-full ${
-          isDark ? "bg-[#090b10] text-slate-100" : "bg-[#f8fafc] text-slate-900"
+          isDark ? "bg-[#070707] text-slate-100" : "bg-white text-slate-900"
         }`}
       >
         <div className="flex flex-col items-center gap-3">
@@ -175,7 +185,7 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
     return (
       <div
         className={`flex flex-col items-center justify-center h-dvh w-full p-6 text-center select-none ${
-          isDark ? "bg-[#090b10] text-slate-100" : "bg-[#f8fafc] text-slate-900"
+          isDark ? "bg-[#070707] text-slate-100" : "bg-white text-slate-900"
         }`}
       >
         <div
@@ -207,7 +217,7 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
   return (
     <div
       className={`flex flex-col h-dvh w-full overflow-hidden ${
-        isDark ? "bg-[#090b10] text-slate-100" : "bg-[#f8fafc] text-slate-900"
+        isDark ? "bg-[#070707] text-slate-100" : "bg-white text-slate-900"
       }`}
     >
       {/* Top Navbar */}
@@ -229,6 +239,7 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
             panOffset={panOffset}
             isOpen={isPaletteOpen}
             onClose={() => setIsPaletteOpen(false)}
+            onToggle={() => setIsPaletteOpen((prev) => !prev)}
           />
         )}
         <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden relative">
@@ -240,6 +251,13 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
             setPanOffset={setPanOffset}
             setZoomScale={setZoomScale}
             onOpenPalette={() => setIsPaletteOpen(true)}
+            showMiniMap={showMiniMap}
+            onToggleMiniMap={() => setShowMiniMap((prev) => !prev)}
+            probeActive={probeActive}
+            onToggleProbe={() => setProbeActive((prev) => !prev)}
+            onRegisterZoomToFit={(fn) => {
+              zoomToFitRef.current = fn;
+            }}
           />
           <SheetTabsBar />
         </div>
@@ -250,6 +268,20 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
         {/* View Preferences Side Sheet Drawer */}
         <PreferencesSheet />
       </div>
+
+      {/* Bottom Status & Canvas Controls Footer */}
+      <StatusFooter
+        zoomScale={zoomScale}
+        panOffset={panOffset}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        onResetZoom={handleResetZoom}
+        onZoomToFit={() => zoomToFitRef.current?.()}
+        showMiniMap={showMiniMap}
+        onToggleMiniMap={() => setShowMiniMap((prev) => !prev)}
+        probeActive={probeActive}
+        onToggleProbe={() => setProbeActive((prev) => !prev)}
+      />
 
       {/* Changelog Modal (auto-shown once per release version via localStorage) */}
       <ChangelogModal isOpen={isChangelogOpen} onClose={handleCloseChangelog} />

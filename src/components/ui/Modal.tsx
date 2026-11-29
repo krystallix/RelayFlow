@@ -43,9 +43,9 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "w-full rounded-2xl border p-5 shadow-2xl animate-in zoom-in-95 duration-150 select-none",
+          "w-full rounded-xl border p-5 shadow-2xl animate-in zoom-in-95 duration-150 select-none",
           "bg-white border-slate-200 text-slate-800",
-          "dark:bg-[#131620] dark:border-white/15 dark:text-white",
+          "dark:bg-[#0f0f0f] dark:border-white/15 dark:text-white",
           maxWidthClassName,
           className
         )}
