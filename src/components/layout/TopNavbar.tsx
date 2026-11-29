@@ -561,7 +561,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         type="file"
         ref={fileInputRef}
         onChange={handleFileUpload}
-        accept=".rflow,.json"
+        accept=".rflow,.smrl,.json"
         className="hidden"
       />
 
@@ -654,7 +654,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
                   <DropdownItem
                     icon={<Upload className="w-4 h-4" />}
-                    shortcut=".rflow"
+                    shortcut=".rflow / .smrl"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     {locale === "id" ? "Impor Berkas..." : "Import File..."}
