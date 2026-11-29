@@ -14,6 +14,8 @@ import {
   FlipVertical2,
   CopyPlus,
   Trash2,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { CircuitNode } from "@/engine/types";
 import catalogData from "@/constants/components-catalog.json";
@@ -31,6 +33,7 @@ interface MultiNodePopoverProps {
   onFlipHorizontal?: () => void;
   onFlipVertical?: () => void;
   onDuplicate: () => void;
+  onToggleLock?: () => void;
   onDelete: () => void;
 }
 
@@ -43,6 +46,7 @@ export const MultiNodePopover: React.FC<MultiNodePopoverProps> = ({
   onFlipHorizontal,
   onFlipVertical,
   onDuplicate,
+  onToggleLock,
   onDelete,
 }) => {
   const [showAlignSubmenu, setShowAlignSubmenu] = useState(false);
@@ -51,6 +55,8 @@ export const MultiNodePopover: React.FC<MultiNodePopoverProps> = ({
   const updateNodesPositions = useCircuitStore((state) => state.updateNodesPositions);
 
   const count = selectedNodes.length;
+  const allLocked = count > 0 && selectedNodes.every((n) => Boolean(n.locked));
+  const someLocked = selectedNodes.some((n) => Boolean(n.locked));
 
   const handleDuplicate = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -273,6 +279,36 @@ export const MultiNodePopover: React.FC<MultiNodePopoverProps> = ({
         >
           <CopyPlus className="w-4 h-4" />
         </button>
+
+        {/* MULTIPLE LOCK / UNLOCK */}
+        {onToggleLock && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleLock();
+            }}
+            title={
+              allLocked
+                ? "Unlock All Selected Components"
+                : someLocked
+                ? "Lock All Selected Components"
+                : "Lock Selected Components"
+            }
+            aria-label={allLocked ? "Unlock Selection" : "Lock Selection"}
+            className={`p-1.5 rounded-xl transition-all hover:scale-105 active:scale-95 cursor-pointer ${
+              allLocked
+                ? isDark
+                  ? "bg-white text-zinc-950 hover:bg-zinc-200"
+                  : "bg-zinc-950 text-white hover:bg-zinc-800"
+                : isDark
+                ? "hover:bg-white/10 hover:text-white text-zinc-300"
+                : "hover:bg-slate-100 hover:text-slate-900 text-slate-700"
+            }`}
+          >
+            {allLocked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+          </button>
+        )}
 
         {/* DELETE */}
         <button

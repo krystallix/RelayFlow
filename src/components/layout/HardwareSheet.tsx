@@ -211,21 +211,26 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
           </div>
 
           {/* Categorized Borderless List with Hover & Direct Click-to-Locate */}
-          <div className="flex-1 overflow-y-auto px-5 py-1">
+          <div className="flex-1 overflow-y-auto px-5 pb-2 pt-0">
             {groupedTelemetry.length === 0 ? (
               <div className="py-12 text-center text-xs text-zinc-400">
                 {locale === "id" ? "Tidak ada komponen" : "No devices found"}
               </div>
             ) : (
-              <div className="space-y-3 py-1">
+              <div className="space-y-3 pb-1">
                 {groupedTelemetry.map(({ category, items }) => {
                   const isExpanded = searchQuery.trim().length > 0 || expandedTelemetryCategories.has(category);
+                  const shouldStick = isExpanded && items.length >= 4;
                   return (
-                    <div key={category}>
+                    <div key={category} className="relative">
                       <button
                         type="button"
                         onClick={() => toggleTelemetryCategory(category)}
-                        className="w-full flex items-center justify-between py-1.5 px-1.5 -mx-1.5 rounded-md hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                        className={`flex items-center justify-between py-2 transition-colors cursor-pointer ${
+                          shouldStick
+                            ? "sticky top-0 z-20 -mx-5 w-[calc(100%+2.5rem)] px-5 bg-white dark:bg-[#0a0a0a] border-b border-zinc-100 dark:border-white/10"
+                            : "w-full px-1.5 -mx-1.5 rounded-md hover:bg-zinc-50 dark:hover:bg-white/5"
+                        }`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           {isExpanded ? (
@@ -327,7 +332,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
           </div>
 
           {/* Expandable BOM List with Detailed Relay / Contactor / Timer Dropdowns */}
-          <div className="flex-1 overflow-y-auto text-xs">
+          <div className="flex-1 overflow-y-auto text-xs -mx-5 px-5">
             {bomGroups.length === 0 ? (
               <div className="py-12 text-center text-xs text-zinc-400">
                 {locale === "id" ? "Tidak ada komponen di kanvas" : "No components on canvas"}
@@ -337,14 +342,19 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                 {bomGroups.map((group) => {
                   const hasVariants = group.variants.length > 0;
                   const isExpanded = hasVariants && !collapsedBomTypes.has(group.type);
+                  const shouldStick = isExpanded && (group.total >= 4 || group.variants.length >= 3);
 
                   return (
-                    <div key={group.type} className="py-1">
+                    <div key={group.type} className="relative">
                       <button
                         type="button"
                         onClick={() => hasVariants && toggleBomType(group.type)}
-                        className={`w-full flex items-center justify-between py-2 px-2 -mx-2 rounded-md transition-colors text-left ${
-                          hasVariants ? "hover:bg-zinc-50 dark:hover:bg-white/5 cursor-pointer" : "cursor-default"
+                        className={`flex items-center justify-between py-2.5 transition-colors text-left ${
+                          hasVariants ? "cursor-pointer" : "cursor-default"
+                        } ${
+                          shouldStick
+                            ? "sticky top-0 z-20 -mx-5 w-[calc(100%+2.5rem)] px-5 bg-white dark:bg-[#0a0a0a] border-b border-zinc-100 dark:border-white/10"
+                            : `w-full px-2 -mx-2 rounded-md ${hasVariants ? "hover:bg-zinc-50 dark:hover:bg-white/5" : ""}`
                         }`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -393,24 +403,30 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                                 )}
                               </div>
                               {variant.items.length > 0 && (
-                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                <ol className="mt-1.5 space-y-0.5 border-t border-zinc-200/70 dark:border-white/10 pt-1.5">
                                   {variant.items.map((inst, idx) => {
                                     const formatted = inst.comment
                                       ? `${inst.tag} (${inst.comment})`
                                       : inst.tag;
                                     return (
-                                      <button
-                                        key={`${variant.key}-${inst.tag}-${idx}`}
-                                        type="button"
-                                        onClick={() => inst.nodeId !== undefined && onLocateNode?.(inst.nodeId)}
-                                        className="font-mono text-[10.5px] font-bold text-zinc-900 dark:text-zinc-100 bg-white dark:bg-white/10 border border-zinc-200/80 dark:border-white/15 px-1.5 py-0.5 rounded hover:border-zinc-400 dark:hover:border-white/30 transition-colors cursor-pointer"
-                                        title={locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas"}
-                                      >
-                                        {formatted}
-                                      </button>
+                                      <li key={`${variant.key}-${inst.tag}-${idx}`}>
+                                        <button
+                                          type="button"
+                                          onClick={() => inst.nodeId !== undefined && onLocateNode?.(inst.nodeId)}
+                                          className="w-full text-left flex items-baseline gap-1.5 py-0.5 px-1 -mx-1 rounded hover:bg-zinc-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                          title={locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas"}
+                                        >
+                                          <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500 tabular-nums w-4 shrink-0 text-right">
+                                            {idx + 1}.
+                                          </span>
+                                          <span className="font-mono text-[11px] font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                                            {formatted}
+                                          </span>
+                                        </button>
+                                      </li>
                                     );
                                   })}
-                                </div>
+                                </ol>
                               )}
                             </div>
                           ))}

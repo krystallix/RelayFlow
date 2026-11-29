@@ -2514,6 +2514,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
             onFlipHorizontal={() => flipSelectedNodes("x")}
             onFlipVertical={() => flipSelectedNodes("y")}
             onDuplicate={() => duplicateSelection()}
+            onToggleLock={() => useCircuitStore.getState().toggleLockSelectedNodes()}
             onDelete={() => deleteSelection()}
           />
         </div>

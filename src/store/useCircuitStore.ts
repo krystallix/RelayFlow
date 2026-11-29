@@ -315,6 +315,7 @@ interface CircuitStoreState {
   rotateNode: (nodeId: string | number, direction?: "cw" | "ccw") => void;
   flipSelectedNodes: (axis: "x" | "y") => void;
   flipNode: (nodeId: string | number, axis: "x" | "y") => void;
+  toggleLockSelectedNodes: () => void;
   deleteSelection: () => void;
   deleteNode: (nodeId: string | number) => void;
   deleteWire: (wireId: string | number) => void;
@@ -1476,6 +1477,22 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
             ? { ...n, flipX: !n.flipX }
             : { ...n, flipY: !n.flipY };
         });
+        return { nodes: updatedNodes, ...history };
+      });
+    },
+    toggleLockSelectedNodes: () => {
+      if (get().isReadOnlyViewer) return;
+      set((state) => {
+        if (state.selectedNodeIds.size === 0) return {};
+        const selected = state.nodes.filter((n) => state.selectedNodeIds.has(n.id));
+        if (selected.length === 0) return {};
+        const allLocked = selected.every((n) => Boolean(n.locked));
+        const nextLocked = !allLocked;
+        const history = pushHistory(state);
+        const updatedNodes = state.nodes.map((n) =>
+          state.selectedNodeIds.has(n.id) ? { ...n, locked: nextLocked } : n
+        );
+        saveToLocalStorage({ projectTitle: state.projectTitle, nodes: updatedNodes, wires: state.wires });
         return { nodes: updatedNodes, ...history };
       });
     },

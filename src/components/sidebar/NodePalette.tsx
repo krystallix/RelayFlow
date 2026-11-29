@@ -245,7 +245,7 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
         </div>
 
         {/* Component Groups List (Frameless Collapsible Style) */}
-        <div className="flex-1 overflow-y-auto px-2.5 pb-4 pt-1 space-y-1">
+        <div className="flex-1 overflow-y-auto px-2.5 pb-4 pt-0 space-y-1">
           {/* Recent Symbols Group */}
           {!search && recentComponentIds && recentComponentIds.length > 0 && (() => {
             const validRecent = recentComponentIds
@@ -340,13 +340,20 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
           {/* Categorized Groups */}
           {Object.entries(categorized).map(([category, items]) => {
             const isExpanded = search.trim().length > 0 ? true : Boolean(expandedCategories[category]);
+            const shouldStick = isExpanded && items.length >= 6;
 
             return (
-              <div key={category}>
+              <div key={category} className="relative">
                 <button
                   type="button"
                   onClick={() => toggleCategory(category)}
-                  className={`w-full px-1.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                  className={`py-2 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                    shouldStick
+                      ? isDark
+                        ? "sticky top-0 z-20 -mx-2.5 w-[calc(100%+1.25rem)] px-4 bg-[#0a0a0a] border-b border-white/10"
+                        : "sticky top-0 z-20 -mx-2.5 w-[calc(100%+1.25rem)] px-4 bg-white border-b border-zinc-200/80"
+                      : "w-full px-1.5 rounded-lg"
+                  } ${
                     isDark
                       ? "text-zinc-300 hover:text-white hover:bg-white/[0.05]"
                       : "text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/70"
