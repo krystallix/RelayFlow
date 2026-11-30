@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Share2, Copy, Check, Play, Globe } from "lucide-react";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import { getTranslation } from "@/i18n/translations";
-import { Modal, ModalHeader, Alert, Badge, Input, Button } from "@/components/ui";
+import { Modal, ModalHeader, Alert, Badge, Input, Label, Button } from "@/components/ui";
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -44,25 +44,26 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       />
 
       {/* Access Badge Notice */}
-      <Alert variant="info" icon={<Globe className="w-4 h-4 text-emerald-400" />} className="mb-4">
+      <Alert variant="info" icon={<Globe className="w-4 h-4 text-success" />} className="mb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-1.5">
             <span className="font-semibold">{t.accessBadge}</span>
-            <Badge variant="emerald" className="font-mono text-[9px] uppercase rounded">
+            <Badge variant="success" className="font-mono text-[9px] uppercase rounded">
               Public Link
             </Badge>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">{t.subtitle}</p>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">{t.subtitle}</p>
         </div>
       </Alert>
 
       {/* URL Box & Copy Button */}
       <div className="space-y-1.5 mb-4">
-        <label className="block text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+        <Label htmlFor="share-public-link" className="text-[11px] text-muted-foreground">
           Public Link
-        </label>
+        </Label>
         <div className="flex items-center gap-2">
           <Input
+            id="share-public-link"
             type="text"
             readOnly
             value={shareUrl}
@@ -90,9 +91,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       </div>
 
       {/* Permissions & Security explanation */}
-      <div className="p-3 rounded-xl border text-[11px] leading-relaxed space-y-1.5 bg-slate-100/70 border-slate-200 text-slate-600 dark:bg-[#0a0a0a] dark:border-white/5 dark:text-zinc-400">
-        <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-300">
-          <Play className="w-3 h-3 text-blue-400" />
+      <div className="p-3 rounded-xl border border-border bg-muted text-[11px] leading-relaxed space-y-1.5 text-muted-foreground">
+        <div className="flex items-center gap-1.5 font-medium text-foreground">
+          <Play className="w-3 h-3 text-info" />
           <span>Interactive Viewer Features:</span>
         </div>
         <ul className="list-disc list-inside space-y-0.5 pl-1 text-[10.5px]">

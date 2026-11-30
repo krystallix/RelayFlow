@@ -5,7 +5,7 @@ import { X, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import { getTranslation } from "@/i18n/translations";
-import { Modal, Alert, Button } from "@/components/ui";
+import { Modal, Alert, Button, Input, Label, Separator } from "@/components/ui";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -95,14 +95,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       maxWidthClassName="max-w-[390px]"
-      className="p-7 relative dark:bg-[#0f0f0f] dark:border-zinc-800 dark:text-zinc-100"
+      className="p-7 relative"
     >
       {/* Subtle close button */}
       <Button
         variant="ghost"
         size="icon-sm"
         onClick={onClose}
-        className="absolute top-4 right-4 text-zinc-400"
+        className="absolute top-4 right-4 text-muted-foreground"
         title="Close"
         aria-label="Close"
       >
@@ -111,14 +111,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       {/* Header */}
       <div className="text-center mb-6">
-        <h2 className="text-xl font-bold tracking-tight">
+        <h2 className="text-xl font-bold tracking-tight text-foreground">
           {mode === "signin"
             ? t.welcomeBack
             : mode === "signup"
             ? t.createAccount
             : t.resetTitle}
         </h2>
-        <p className={`text-xs mt-1.5 ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
+        <p className="text-xs mt-1.5 text-muted-foreground">
           {mode === "signin"
             ? t.loginSubtitle
             : mode === "signup"
@@ -129,7 +129,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       {/* Custom Context Message (e.g. for Forking) */}
       {customMessage && (
-        <Alert variant="info" icon={<CheckCircle2 className="w-4 h-4 text-zinc-400" />} className="mb-4 py-2">
+        <Alert variant="info" icon={<CheckCircle2 className="w-4 h-4 text-muted-foreground" />} className="mb-4 py-2">
           {customMessage}
         </Alert>
       )}
@@ -153,15 +153,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <>
             <div className="space-y-2.5">
               {/* Google Login */}
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => handleOAuth("google")}
                 disabled={isLoading}
-                className={`w-full h-10 px-4 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer shadow-xs ${
-                  isDark
-                    ? "bg-[#141414] hover:bg-[#1b1b1b] border-zinc-700/80 text-zinc-100"
-                    : "bg-white hover:bg-zinc-50 border-zinc-200/90 text-zinc-900"
-                }`}
+                className="w-full text-xs font-semibold gap-2.5 shadow-flat"
               >
                 {/* Clean Google Vector */}
                 <svg
@@ -173,18 +171,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span>
                   {mode === "signin" ? t.loginWithGoogle : t.signupWithGoogle}
                 </span>
-              </button>
+              </Button>
 
               {/* GitHub Login */}
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => handleOAuth("github")}
                 disabled={isLoading}
-                className={`w-full h-10 px-4 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer shadow-xs ${
-                  isDark
-                    ? "bg-[#141414] hover:bg-[#1b1b1b] border-zinc-700/80 text-zinc-100"
-                    : "bg-white hover:bg-zinc-50 border-zinc-200/90 text-zinc-900"
-                }`}
+                className="w-full text-xs font-semibold gap-2.5 shadow-flat"
               >
                 <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
                   <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
@@ -192,23 +188,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span>
                   {mode === "signin" ? t.loginWithGithub : t.signupWithGithub}
                 </span>
-              </button>
+              </Button>
             </div>
 
             {/* Divider */}
             <div className="relative flex items-center justify-center my-5">
-              <div
-                className={`border-t w-full ${
-                  isDark ? "border-zinc-800" : "border-zinc-200"
-                }`}
-              />
-              <span
-                className={`absolute px-3 text-[11px] font-normal ${
-                  isDark
-                    ? "bg-[#0f0f0f] text-zinc-500"
-                    : "bg-white text-zinc-400"
-                }`}
-              >
+              <Separator />
+              <span className="absolute px-3 text-[11px] font-normal bg-surface text-subtle-foreground">
                 {t.orDivider}
               </span>
             </div>
@@ -218,40 +204,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* Email & Password Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label
-              htmlFor="auth-email-input"
-              className={`block text-xs font-semibold ${
-                isDark ? "text-zinc-200" : "text-zinc-900"
-              }`}
-            >
+            <Label htmlFor="auth-email-input" className="text-xs font-semibold text-foreground">
               {t.emailLabel}
-            </label>
-            <input
+            </Label>
+            <Input
               id="auth-email-input"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.emailPlaceholder}
               required
-              className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none transition-colors ${
-                isDark
-                  ? "bg-[#121212] border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600"
-                  : "bg-white border-zinc-200/90 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400"
-              }`}
             />
           </div>
 
           {mode !== "forgot" && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label
-                  htmlFor="auth-password-input"
-                  className={`block text-xs font-semibold ${
-                    isDark ? "text-zinc-200" : "text-zinc-900"
-                  }`}
-                >
+                <Label htmlFor="auth-password-input" className="text-xs font-semibold text-foreground">
                   {t.passwordLabel}
-                </label>
+                </Label>
                 {mode === "signin" && (
                   <button
                     type="button"
@@ -260,58 +231,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       setLocalError(null);
                       setResetSuccessMessage(null);
                     }}
-                    className={`text-[11px] font-medium transition-colors hover:underline ${
-                      isDark
-                        ? "text-zinc-400 hover:text-zinc-200"
-                        : "text-zinc-800 hover:text-black"
-                    }`}
+                    className="text-[11px] font-medium transition-colors hover:underline text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     {t.forgotPassword}
                   </button>
                 )}
               </div>
-              <input
+              <Input
                 id="auth-password-input"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none transition-colors ${
-                  isDark
-                    ? "bg-[#121212] border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600"
-                    : "bg-white border-zinc-200/90 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400"
-                }`}
               />
             </div>
           )}
 
-          <button
+          <Button
             type="submit"
-            disabled={isLoading}
-            className={`w-full mt-2 py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${
-              isDark
-                ? "bg-white text-black hover:bg-zinc-200"
-                : "bg-black text-white hover:bg-zinc-800"
-            }`}
+            variant="primary"
+            size="lg"
+            loading={isLoading}
+            className="w-full mt-2 text-xs font-semibold"
           >
-            {isLoading ? (
-              <span className="animate-pulse">Loading...</span>
-            ) : mode === "signin" ? (
-              t.loginBtn
-            ) : mode === "signup" ? (
-              t.signupBtn
-            ) : (
-              t.sendResetLink
-            )}
-          </button>
+            {isLoading
+              ? "Loading..."
+              : mode === "signin"
+              ? t.loginBtn
+              : mode === "signup"
+              ? t.signupBtn
+              : t.sendResetLink}
+          </Button>
         </form>
 
         {/* Footer info */}
-        <div
-          className={`mt-6 text-center text-xs ${
-            isDark ? "text-zinc-400" : "text-zinc-500"
-          }`}
-        >
+        <div className="mt-6 text-center text-xs text-muted-foreground">
           {mode === "signin" ? (
             <>
               {t.noAccount}{" "}
@@ -322,11 +276,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   setLocalError(null);
                   setResetSuccessMessage(null);
                 }}
-                className={`underline underline-offset-3 font-medium transition-colors ${
-                  isDark
-                    ? "text-zinc-200 hover:text-white"
-                    : "text-zinc-800 hover:text-black"
-                }`}
+                className="underline underline-offset-3 font-medium transition-colors text-foreground hover:opacity-80 cursor-pointer"
               >
                 {t.signUp}
               </button>
@@ -341,11 +291,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   setLocalError(null);
                   setResetSuccessMessage(null);
                 }}
-                className={`underline underline-offset-3 font-medium transition-colors ${
-                  isDark
-                    ? "text-zinc-200 hover:text-white"
-                    : "text-zinc-800 hover:text-black"
-                }`}
+                className="underline underline-offset-3 font-medium transition-colors text-foreground hover:opacity-80 cursor-pointer"
               >
                 {t.signIn}
               </button>
@@ -358,11 +304,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setLocalError(null);
                 setResetSuccessMessage(null);
               }}
-              className={`underline underline-offset-3 font-medium transition-colors ${
-                isDark
-                  ? "text-zinc-200 hover:text-white"
-                  : "text-zinc-800 hover:text-black"
-              }`}
+              className="underline underline-offset-3 font-medium transition-colors text-foreground hover:opacity-80 cursor-pointer"
             >
               {t.rememberPassword || "Remember password? Login"}
             </button>

@@ -60,6 +60,8 @@ interface DraggingNodeState {
   nodeId: string | number;
   startWorldPos: { x: number; y: number };
   initialPositions: Map<string | number, { x: number; y: number }>;
+  initialNodes: CircuitNode[];
+  initialWires: CircuitWire[];
   hasMoved: boolean;
   shiftKey: boolean;
 }
@@ -577,6 +579,8 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
       nodeId,
       startWorldPos: worldPos,
       initialPositions,
+      initialNodes: state.nodes,
+      initialWires: state.wires,
       hasMoved: false,
       shiftKey,
     });
@@ -644,7 +648,10 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
           y: pos.y + dy,
         },
       }));
-      updateNodesPositions(updates, false); // live drag
+      updateNodesPositions(updates, false, {
+        nodes: draggingNodeState.initialNodes,
+        wires: draggingNodeState.initialWires,
+      }); // live drag
     }
   };
 
@@ -653,11 +660,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     if (!draggingNodeState) return;
 
     if (draggingNodeState.hasMoved) {
-      // Restore initial positions briefly so pushHistory captures pre-drag state, then commit final snapped positions
-      const initialUpdates = Array.from(draggingNodeState.initialPositions.entries()).map(([id, position]) => ({
-        id,
-        position,
-      }));
+      // Restore initial nodes & wires briefly so pushHistory captures pre-drag state, then commit final snapped positions
       const finalUpdates = Array.from(draggingNodeState.initialPositions.entries()).map(([id]) => {
         const n = nodes.find((node) => node.id === id);
         return {
@@ -665,7 +668,10 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
           position: n?.position || { x: 0, y: 0 },
         };
       });
-      updateNodesPositions(initialUpdates, false);
+      useCircuitStore.setState({
+        nodes: draggingNodeState.initialNodes,
+        wires: draggingNodeState.initialWires,
+      });
       updateNodesPositions(finalUpdates, true);
     } else {
       // Simple Click without movement

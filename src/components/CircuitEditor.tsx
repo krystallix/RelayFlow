@@ -18,6 +18,7 @@ import { useCircuitStore } from "@/store/useCircuitStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { ProjectsService } from "@/lib/projectsService";
 import { AlertTriangle, Plus, ArrowLeft } from "lucide-react";
+import { TooltipProvider } from "@/components/ui";
 
 interface CircuitEditorProps {
   viewerProjectId?: string;
@@ -215,11 +216,8 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
   }
 
   return (
-    <div
-      className={`flex flex-col h-dvh w-full overflow-hidden ${
-        isDark ? "bg-[#070707] text-slate-100" : "bg-white text-slate-900"
-      }`}
-    >
+    <TooltipProvider delay={250}>
+      <div className="flex flex-col h-dvh w-full overflow-hidden bg-background text-foreground">
       {/* Top Navbar */}
       <TopNavbar
         onZoomIn={handleZoomIn}
@@ -285,7 +283,8 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
 
       {/* Changelog Modal (auto-shown once per release version via localStorage) */}
       <ChangelogModal isOpen={isChangelogOpen} onClose={handleCloseChangelog} />
-    </div>
+      </div>
+    </TooltipProvider>
   );
 };
 

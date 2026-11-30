@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import { cn } from "@/lib/utils";
+import { Button, Separator } from "@/components/ui";
 
 interface TabMenuState {
   sheetId: string;
@@ -104,17 +105,18 @@ export const SheetTabsBar: React.FC = () => {
 
   return (
     <div className="absolute bottom-[4.75rem] md:bottom-4 left-3 md:left-4 z-30 select-none flex items-center gap-2 max-w-[calc(100vw-1.5rem)]">
-      <div className="inline-flex items-center gap-1 rounded-xl border border-zinc-200/85 bg-white/95 p-1 shadow-[0_4px_16px_rgba(9,9,11,0.06)] backdrop-blur-md dark:border-white/10 dark:bg-[#0f0f0f]/95 dark:shadow-black/40 max-w-full">
+      <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface/95 p-1 shadow-raised backdrop-blur-md max-w-full">
         {/* Add Sheet Button */}
       {!isReadOnlyViewer && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={() => addSheet()}
           title={isId ? "Tambah Sheet Baru" : "Add New Sheet"}
-          className="order-last h-7 w-7 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10"
+          className="order-last shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
-        </button>
+        </Button>
       )}
 
       {/* Scrollable Sheet Tabs */}
@@ -248,7 +250,7 @@ export const SheetTabsBar: React.FC = () => {
             top: `${menuState.y - 6}px`,
             transform: "translateY(-100%)",
           }}
-          className="fixed w-44 rounded-xl border p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 bg-white border-slate-200 text-slate-700 dark:bg-[#121212] dark:border-white/15 dark:text-zinc-200"
+          className="fixed w-44 rounded-xl border border-border bg-surface p-1 text-surface-foreground shadow-overlay z-50 animate-in fade-in zoom-in-95 duration-100"
         >
           {(() => {
             const targetSheet = sheets.find((s) => s.id === menuState.sheetId);
@@ -260,9 +262,9 @@ export const SheetTabsBar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => startRename(targetSheet.id, targetSheet.name)}
-                  className="w-full text-left px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs transition-colors hover:bg-slate-100 text-slate-800 dark:hover:bg-white/10 dark:text-zinc-200 cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs transition-colors hover:bg-secondary text-foreground cursor-pointer"
                 >
-                  <Pencil className="w-3.5 h-3.5 text-zinc-400" />
+                  <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
                   <span>{isId ? "Ubah Nama" : "Rename"}</span>
                 </button>
 
@@ -272,13 +274,13 @@ export const SheetTabsBar: React.FC = () => {
                     duplicateSheet(targetSheet.id);
                     setMenuState(null);
                   }}
-                  className="w-full text-left px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs transition-colors hover:bg-slate-100 text-slate-800 dark:hover:bg-white/10 dark:text-zinc-200 cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs transition-colors hover:bg-secondary text-foreground cursor-pointer"
                 >
-                  <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                  <Copy className="w-3.5 h-3.5 text-muted-foreground" />
                   <span>{isId ? "Duplikasi" : "Duplicate"}</span>
                 </button>
 
-                <div className="my-1 border-t border-slate-200 dark:border-white/10" />
+                <Separator className="my-1" />
 
                 <button
                   type="button"
@@ -291,8 +293,8 @@ export const SheetTabsBar: React.FC = () => {
                   className={cn(
                     "w-full text-left px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs transition-colors",
                     !canDelete
-                      ? "opacity-40 cursor-not-allowed text-zinc-400"
-                      : "hover:bg-red-500/10 text-red-600 dark:text-red-400 cursor-pointer"
+                      ? "opacity-40 cursor-not-allowed text-muted-foreground"
+                      : "hover:bg-destructive/10 text-destructive cursor-pointer"
                   )}
                 >
                   <Trash2 className="w-3.5 h-3.5" />

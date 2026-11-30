@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { Check, ChevronRight } from "lucide-react";
+import { Separator } from "@pine/ui";
 import { cn } from "@/lib/utils";
 
 export interface DropdownProps {
@@ -15,7 +16,7 @@ export interface DropdownProps {
 }
 
 /**
- * Dropdown menu container with automatic click-outside and Escape handling.
+ * Dropdown menu container styled with @pine/ui surface & elevation tokens.
  */
 export const Dropdown: React.FC<DropdownProps> = ({
   isOpen,
@@ -52,9 +53,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
       {isOpen && (
         <div
           className={cn(
-            "absolute top-full mt-1.5 rounded-xl border p-1 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100",
-            "bg-white border-slate-200 text-slate-700",
-            "dark:bg-[#121212] dark:border-white/15 dark:text-zinc-200",
+            "absolute top-full mt-1.5 rounded-xl border border-border bg-surface p-1 text-surface-foreground shadow-overlay z-50 animate-in fade-in zoom-in-95 duration-100",
             align === "right" ? "right-0" : "left-0",
             widthClassName
           )}
@@ -87,25 +86,25 @@ export const DropdownItem: React.FC<DropdownItemProps> = ({
     className={cn(
       "w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors",
       disabled
-        ? "opacity-40 cursor-not-allowed"
-        : "hover:bg-slate-100 text-slate-800 dark:hover:bg-white/10 dark:text-zinc-200 cursor-pointer",
+        ? "opacity-40 cursor-not-allowed text-muted-foreground"
+        : "text-foreground hover:bg-secondary cursor-pointer",
       className
     )}
     {...props}
   >
     <div className="flex items-center gap-2 min-w-0">
-      {icon && <span className="shrink-0 text-zinc-400">{icon}</span>}
+      {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
       <span className="truncate">{children}</span>
     </div>
     <div className="flex items-center gap-1.5 shrink-0">
-      {shortcut && <span className="text-[10px] text-zinc-400 font-mono">{shortcut}</span>}
-      {checked && <Check className="w-3.5 h-3.5 text-zinc-400" />}
+      {shortcut && <span className="text-[10px] text-subtle-foreground font-mono">{shortcut}</span>}
+      {checked && <Check className="w-3.5 h-3.5 text-muted-foreground" />}
     </div>
   </button>
 );
 
 export const DropdownSeparator: React.FC<{ className?: string }> = ({ className }) => (
-  <div className={cn("my-1 border-t border-slate-200 dark:border-white/10", className)} />
+  <Separator className={cn("my-1", className)} />
 );
 
 export interface DropdownSubmenuProps {
@@ -132,25 +131,19 @@ export const DropdownSubmenu: React.FC<DropdownSubmenuProps> = ({
     <button
       type="button"
       onClick={onTriggerClick}
-      className="w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors hover:bg-slate-100 text-slate-800 dark:hover:bg-white/10 dark:text-zinc-200 cursor-pointer"
+      className="w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors text-foreground hover:bg-secondary cursor-pointer"
     >
       <div className="flex items-center gap-2 min-w-0">
-        {icon && <span className="shrink-0 text-zinc-400">{icon}</span>}
+        {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
         <span className="truncate">{label}</span>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
-        {checked && <Check className="w-3.5 h-3.5 text-zinc-400" />}
+        {checked && <Check className="w-3.5 h-3.5 text-muted-foreground" />}
         <ChevronRight className="w-3.5 h-3.5 opacity-60" />
       </div>
     </button>
     <div className={cn("hidden group-hover/submenu:block absolute left-full top-0 pl-1 z-50", widthClassName)}>
-      <div
-        className={cn(
-          "rounded-xl border p-1 shadow-2xl",
-          "bg-white border-slate-200 text-slate-700",
-          "dark:bg-[#121212] dark:border-white/15 dark:text-zinc-200"
-        )}
-      >
+      <div className="rounded-xl border border-border bg-surface p-1 text-surface-foreground shadow-overlay">
         {children}
       </div>
     </div>

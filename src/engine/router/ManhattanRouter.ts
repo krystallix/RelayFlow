@@ -608,4 +608,160 @@ export class ManhattanRouter {
 
     return { p1, dir1, p2, dir2, isTapWire: false };
   }
+
+  /**
+   * Preserves existing wire bends when connected nodes move strictly parallel to
+   * the connected wire segment (e.g. dragging a horizontal component left/right
+   * lengthens/shortens only the parallel horizontal segment without adding new bends).
+   * When both endpoints move rigidly by the same delta, existing waypoints translate with them.
+   */
+  static preserveWiresOnNodeMove(
+    wires: CircuitWire[],
+    oldNodes: CircuitNode[],
+    newNodes: CircuitNode[],
+    movedNodeIds: Set<string | number>
+  ): CircuitWire[] {
+    if (movedNodeIds.size === 0 || wires.length === 0) return wires;
+
+    const oldNodeMap = new Map<string | number, CircuitNode>(oldNodes.map((n) => [n.id, n]));
+    const newNodeMap = new Map<string | number, CircuitNode>(newNodes.map((n) => [n.id, n]));
+    const oldWireMap = new Map<string | number, CircuitWire>(wires.map((w) => [w.id, w]));
+
+    const oldObstacles: Box[] = oldNodes.map((n) => {
+      const c = catalog[n.componentId];
+      const w = c?.width || 120;
+      const h = c?.height || 120;
+      return {
+        id: n.id,
+        x: n.position.x - w / 2,
+        y: n.position.y - h / 2,
+        width: w,
+        height: h,
+      };
+    });
+
+    return wires.map((wire) => {
+      const fromMoved = movedNodeIds.has(wire.fromNodeId);
+      const toMoved = !wire.toWireId && movedNodeIds.has(wire.toNodeId);
+      if (!fromMoved && !toMoved) return wire;
+
+      const oldEp = this.resolveWireEndpoints(wire, oldNodeMap, oldWireMap);
+      const newEp = this.resolveWireEndpoints(wire, newNodeMap, oldWireMap);
+      if (!oldEp || !newEp) {
+        return wire.waypoints ? { ...wire, waypoints: undefined } : wire;
+      }
+
+      const d1x = newEp.p1.x - oldEp.p1.x;
+      const d1y = newEp.p1.y - oldEp.p1.y;
+      const d2x = newEp.p2.x - oldEp.p2.x;
+      const d2y = newEp.p2.y - oldEp.p2.y;
+
+      if (
+        Math.abs(d1x) < 0.01 &&
+        Math.abs(d1y) < 0.01 &&
+        Math.abs(d2x) < 0.01 &&
+        Math.abs(d2y) < 0.01
+      ) {
+        return wire;
+      }
+
+      // Both endpoints moved rigidly by the same delta -> translate existing waypoints
+      if (
+        fromMoved &&
+        toMoved &&
+        Math.abs(d1x - d2x) < 0.01 &&
+        Math.abs(d1y - d2y) < 0.01
+      ) {
+        if (wire.waypoints && wire.waypoints.length > 0) {
+          return {
+            ...wire,
+            waypoints: wire.waypoints.map((wp) => ({ x: wp.x + d1x, y: wp.y + d1y })),
+          };
+        }
+        return wire;
+      }
+
+      // Single endpoint moved -> preserve existing bends if motion is collinear with adjacent segment
+      if (fromMoved !== toMoved) {
+        const effectiveMargins = oldEp.isTapWire
+          ? { ...wire.margins, end: -30 }
+          : wire.margins;
+        const ignoreIds = wire.toWireId
+          ? [wire.fromNodeId]
+          : [wire.fromNodeId, wire.toNodeId];
+
+        const oldRouted = this.routeOrthogonal(
+          oldEp.p1,
+          oldEp.dir1,
+          oldEp.p2,
+          oldEp.dir2,
+          effectiveMargins,
+          oldObstacles,
+          ignoreIds,
+          wire.waypoints
+        );
+        const pts = oldRouted.points;
+
+        if (pts.length >= 3) {
+          const interior = pts.slice(1, -1);
+
+          if (fromMoved) {
+            const c1 = pts[1];
+            const firstIsHoriz = Math.abs(oldEp.p1.y - c1.y) < 1;
+            const firstIsVert = Math.abs(oldEp.p1.x - c1.x) < 1;
+
+            if (firstIsHoriz && Math.abs(d1y) < 1 && Math.abs(d1x) >= 1) {
+              const oldDiff = c1.x - oldEp.p1.x;
+              const newDiff = c1.x - newEp.p1.x;
+              if (
+                Math.abs(oldDiff) >= 1 &&
+                Math.sign(newDiff) === Math.sign(oldDiff) &&
+                Math.abs(newDiff) >= 1
+              ) {
+                return { ...wire, waypoints: interior };
+              }
+            } else if (firstIsVert && Math.abs(d1x) < 1 && Math.abs(d1y) >= 1) {
+              const oldDiff = c1.y - oldEp.p1.y;
+              const newDiff = c1.y - newEp.p1.y;
+              if (
+                Math.abs(oldDiff) >= 1 &&
+                Math.sign(newDiff) === Math.sign(oldDiff) &&
+                Math.abs(newDiff) >= 1
+              ) {
+                return { ...wire, waypoints: interior };
+              }
+            }
+          } else {
+            const ck = pts[pts.length - 2];
+            const lastIsHoriz = Math.abs(oldEp.p2.y - ck.y) < 1;
+            const lastIsVert = Math.abs(oldEp.p2.x - ck.x) < 1;
+
+            if (lastIsHoriz && Math.abs(d2y) < 1 && Math.abs(d2x) >= 1) {
+              const oldDiff = oldEp.p2.x - ck.x;
+              const newDiff = newEp.p2.x - ck.x;
+              if (
+                Math.abs(oldDiff) >= 1 &&
+                Math.sign(newDiff) === Math.sign(oldDiff) &&
+                Math.abs(newDiff) >= 1
+              ) {
+                return { ...wire, waypoints: interior };
+              }
+            } else if (lastIsVert && Math.abs(d2x) < 1 && Math.abs(d2y) >= 1) {
+              const oldDiff = oldEp.p2.y - ck.y;
+              const newDiff = newEp.p2.y - ck.y;
+              if (
+                Math.abs(oldDiff) >= 1 &&
+                Math.sign(newDiff) === Math.sign(oldDiff) &&
+                Math.abs(newDiff) >= 1
+              ) {
+                return { ...wire, waypoints: interior };
+              }
+            }
+          }
+        }
+      }
+
+      return wire.waypoints ? { ...wire, waypoints: undefined } : wire;
+    });
+  }
 }

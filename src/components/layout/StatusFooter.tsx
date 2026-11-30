@@ -11,6 +11,7 @@ import {
   Gauge,
   Map as MapIcon,
 } from "lucide-react";
+import { Tooltip, TooltipTrigger, TooltipContent, Separator } from "@/components/ui";
 
 interface StatusFooterProps {
   zoomScale: number;
@@ -39,26 +40,15 @@ const FooterIconButton: React.FC<FooterIconButtonProps> = ({
   disabled = false,
   tooltip,
   active = false,
-  isDark,
   children,
 }) => {
-  const [hovered, setHovered] = useState(false);
-
   const colorClasses = active
-    ? isDark
-      ? "bg-white/15 text-white"
-      : "bg-zinc-200/90 text-zinc-950"
-    : isDark
-    ? "text-zinc-400 hover:text-white hover:bg-white/10"
-    : "text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100";
+    ? "bg-secondary text-foreground"
+    : "text-muted-foreground hover:text-foreground hover:bg-secondary";
 
   return (
-    <div
-      className="relative flex items-center justify-center"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      <button
+    <Tooltip>
+      <TooltipTrigger
         type="button"
         onClick={onClick}
         disabled={disabled}
@@ -66,21 +56,13 @@ const FooterIconButton: React.FC<FooterIconButtonProps> = ({
         className={`h-7 w-7 rounded-md transition-colors flex items-center justify-center disabled:opacity-25 disabled:pointer-events-none select-none cursor-pointer ${colorClasses}`}
       >
         {children}
-      </button>
-
-      {/* Upward Floating Tooltip */}
-      {hovered && !disabled && (
-        <div
-          className={`absolute bottom-full mb-2 pointer-events-none z-50 whitespace-nowrap px-2.5 py-1 text-[11px] font-sans font-medium rounded-lg shadow-xl border animate-in fade-in zoom-in-95 duration-100 ${
-            isDark
-              ? "bg-[#121212] text-zinc-200 border-white/15 shadow-black/80"
-              : "bg-zinc-900 text-zinc-100 border-zinc-800 shadow-zinc-900/25"
-          }`}
-        >
+      </TooltipTrigger>
+      {!disabled && (
+        <TooltipContent side="top" sideOffset={8}>
           {tooltip}
-        </div>
+        </TooltipContent>
       )}
-    </div>
+    </Tooltip>
   );
 };
 

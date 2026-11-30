@@ -20,7 +20,16 @@ import {
   ChevronDown,
   AlertTriangle,
 } from "lucide-react";
-import { SideSheet, SideSheetHeader } from "@/components/ui";
+import {
+  SideSheet,
+  SideSheetHeader,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Input,
+  Button,
+  Badge,
+} from "@/components/ui";
 
 interface HardwareSheetProps {
   onLocateNode?: (nodeId: string | number) => void;
@@ -146,62 +155,54 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
         className="py-3.5 border-zinc-100 dark:border-white/10 dark:border-zinc-100"
       />
 
-      {/* 2. shadcn-style Tabs with Icons */}
+      {/* 2. Tabs with Icons */}
       <div className="px-5 pt-3 pb-2 shrink-0">
-        <div className="grid grid-cols-2 p-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.06] text-zinc-600 text-xs font-medium">
-          <button
-            onClick={() => setActiveTab("telemetry")}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-              activeTab === "telemetry"
-                ? "bg-white text-zinc-900 shadow-xs dark:bg-white dark:text-[#0a0a0a]"
-                : "text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5" />
-            <span>{locale === "id" ? "Telemetri" : "Telemetry"}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("bom")}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-              activeTab === "bom"
-                ? "bg-white text-zinc-900 shadow-xs dark:bg-white dark:text-[#0a0a0a]"
-                : "text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>{locale === "id" ? "Ringkasan BOM" : "BOM Summary"}</span>
-          </button>
-        </div>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as "telemetry" | "bom")}
+        >
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="telemetry" className="gap-1.5">
+              <Activity className="w-3.5 h-3.5" />
+              <span>{locale === "id" ? "Telemetri" : "Telemetry"}</span>
+            </TabsTrigger>
+            <TabsTrigger value="bom" className="gap-1.5">
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>{locale === "id" ? "Ringkasan BOM" : "BOM Summary"}</span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
       {/* 3. Tab Contents */}
       {activeTab === "telemetry" ? (
         <div className="flex-1 flex flex-col min-h-0">
-          {/* shadcn Input Group with Icon & Tips Caption */}
+          {/* Input Group with Icon & Tips Caption */}
           <div className="px-5 pt-2 pb-1 shrink-0">
-            <div className="relative flex items-center">
-              <Search className="absolute left-3 w-4 h-4 text-zinc-400 pointer-events-none" />
-              <input
-                type="text"
-                placeholder={locale === "id" ? "Cari tag, nama, atau komentar..." : "Search tag, name, or comment..."}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9 rounded-md border border-zinc-200 dark:border-white/15 bg-white dark:bg-white/[0.06] pl-9 pr-8 text-xs text-zinc-900 dark:text-zinc-200 shadow-xs placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900/30 dark:focus:ring-white/30 focus:border-zinc-900 dark:focus:border-white/40 transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 p-0.5 rounded text-zinc-400 hover:text-zinc-700 transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            <Input
+              type="text"
+              size="md"
+              placeholder={locale === "id" ? "Cari tag, nama, atau komentar..." : "Search tag, name, or comment..."}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              leftIcon={<Search className="w-3.5 h-3.5" />}
+              rightElement={
+                searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                ) : undefined
+              }
+            />
 
             {/* Tips caption below search input */}
-            <div className="flex items-center justify-center gap-1.5 mt-2 px-0.5 text-[11px] text-zinc-400">
-              <Lightbulb className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <div className="flex items-center justify-center gap-1.5 mt-2 px-0.5 text-[11px] text-subtle-foreground">
+              <Lightbulb className="w-3.5 h-3.5 text-subtle-foreground shrink-0" />
               <span>
                 {locale === "id"
                   ? "Klik komponen pada daftar untuk menujunya di kanvas"
@@ -278,15 +279,12 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                                 {/* Right: ON/OFF State */}
                                 <div className="flex items-center gap-2 shrink-0">
                                   {item.isEnergized !== undefined && (
-                                    <span
-                                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold transition-colors ${
-                                        item.isEnergized
-                                          ? "bg-emerald-500 text-white shadow-xs"
-                                          : "bg-zinc-100 dark:bg-white/10 text-zinc-500"
-                                      }`}
+                                    <Badge
+                                      variant={item.isEnergized ? "success" : "neutral"}
+                                      className="text-[10px]"
                                     >
                                       {item.isEnergized ? "ON" : "OFF"}
-                                    </span>
+                                    </Badge>
                                   )}
                                 </div>
                               </div>
@@ -311,23 +309,25 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
             </span>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
+              <Button
+                variant="outline"
+                size="xs"
                 onClick={handleCopyBom}
-                className="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-white/15 bg-white hover:bg-zinc-50 dark:hover:bg-white/5 text-xs font-medium text-zinc-800 dark:text-zinc-200 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
                 title="Copy Summary"
               >
-                {copiedBom ? <Check className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-200" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedBom ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedBom ? "Copied" : "Copy"}</span>
-              </button>
+              </Button>
 
-              <button
+              <Button
+                variant="primary"
+                size="xs"
                 onClick={handleExportBomCsv}
-                className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
                 title="Export CSV"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>CSV</span>
-              </button>
+              </Button>
             </div>
           </div>
 

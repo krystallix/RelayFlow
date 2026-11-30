@@ -15,6 +15,7 @@ import { useCircuitStore } from "@/store/useCircuitStore";
 import { getTranslation } from "@/i18n/translations";
 import { getDefaultComponentRotation } from "@/utils/componentDefaults";
 import { SymbolRenderer } from "@/components/canvas/SymbolRenderer";
+import { Input, Button } from "@/components/ui";
 
 const catalog = catalogData as Record<string, any>;
 
@@ -183,65 +184,51 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
             <Layers className="w-4 h-4 text-zinc-400" />
             <span className="font-display font-semibold text-sm tracking-tight">Component Library</span>
           </div>
-          <button
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={onClose}
-            className={`p-1.5 rounded-lg border transition-colors ${
-              isDark
-                ? "bg-white/5 border-white/10 text-zinc-400 hover:text-white"
-                : "bg-zinc-100 border-zinc-200 text-zinc-600 hover:text-zinc-900"
-            }`}
             title="Close"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Desktop Sidebar Title */}
         <div className="hidden md:flex items-center px-3.5 pt-3.5 pb-1 shrink-0">
-          <h2
-            className={`font-display font-semibold text-[15px] tracking-tight ${
-              isDark ? "text-zinc-100" : "text-zinc-900"
-            }`}
-          >
+          <h2 className="font-display font-semibold text-[15px] tracking-tight text-foreground">
             Component Library
           </h2>
         </div>
 
         {/* Search Header */}
         <div className="px-3 pt-3 md:pt-2 pb-2 flex items-center gap-1.5 shrink-0">
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder={t.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className={`w-full pl-8 pr-8 py-2 rounded-lg text-[12.5px] placeholder-zinc-400 focus:outline-none border transition-colors ${
-                isDark
-                  ? "bg-white/[0.04] border-white/10 text-zinc-100 focus:border-white/25"
-                  : "bg-zinc-50 border-zinc-200/90 text-zinc-900 focus:border-zinc-400 focus:bg-white"
-              }`}
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  searchInputRef.current?.focus();
-                }}
-                title={locale === "id" ? "Hapus pencarian" : "Clear search"}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md transition-colors cursor-pointer ${
-                  isDark
-                    ? "text-zinc-400 hover:text-white hover:bg-white/10"
-                    : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200/80"
-                }`}
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+          <Input
+            ref={searchInputRef}
+            type="text"
+            size="md"
+            placeholder={t.searchPlaceholder}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            leftIcon={<Search className="w-3.5 h-3.5" />}
+            rightElement={
+              search ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    searchInputRef.current?.focus();
+                  }}
+                  title={locale === "id" ? "Hapus pencarian" : "Clear search"}
+                  className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ) : undefined
+            }
+          />
         </div>
 
         {/* Component Groups List (Frameless Collapsible Style) */}

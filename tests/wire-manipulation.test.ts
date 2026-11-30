@@ -450,4 +450,148 @@ describe("Wire Splice and Drag Features", () => {
     wiresAfter = useCircuitStore.getState().wires;
     expect(wiresAfter[0].id).toBe(firstWireId);
   });
+
+  it("moving a horizontal component left or right preserves existing bends and only lengthens/shortens the parallel segment", () => {
+    const store = useCircuitStore.getState();
+    store.loadProject({
+      version: "1.0",
+      metadata: { title: "Horizontal Drag Test", author: "test", updatedAt: new Date().toISOString() },
+      nodes: [
+        {
+          id: "n1",
+          componentId: "lamp",
+          name: "H1",
+          position: { x: 180, y: 120 },
+          rotation: 1, // horizontal: port 0 faces Right (dir=1), port 1 faces Left (dir=3)
+          flipX: false,
+          flipY: false,
+          state: false,
+          isEnergized: false,
+        },
+        {
+          id: "n2",
+          componentId: "lamp",
+          name: "H2",
+          position: { x: 420, y: 240 },
+          rotation: 1, // horizontal
+          flipX: false,
+          flipY: false,
+          state: false,
+          isEnergized: false,
+        },
+      ],
+      wires: [
+        {
+          id: "w1",
+          fromNodeId: "n1",
+          fromPortId: 0,
+          toNodeId: "n2",
+          toPortId: 1,
+          margins: { start: 0, center: 0, end: 0 },
+          isHot: false,
+        },
+      ],
+    });
+
+    const beforeState = useCircuitStore.getState();
+    const beforeNodeMap = new Map(beforeState.nodes.map((n) => [n.id, n]));
+    const beforeWireMap = new Map(beforeState.wires.map((w) => [w.id, w]));
+    const epBefore = ManhattanRouter.resolveWireEndpoints(beforeState.wires[0], beforeNodeMap, beforeWireMap)!;
+    const routedBefore = ManhattanRouter.routeOrthogonal(
+      epBefore.p1,
+      epBefore.dir1,
+      epBefore.p2,
+      epBefore.dir2,
+      beforeState.wires[0].margins
+    );
+    const bendsBefore = routedBefore.points.slice(1, -1);
+    expect(bendsBefore.length).toBeGreaterThanOrEqual(2);
+
+    // Drag n1 straight LEFT by 90px (same Y = 120)
+    useCircuitStore.getState().updateNodesPositions([{ id: "n1", position: { x: 90, y: 120 } }], true);
+
+    const afterLeft = useCircuitStore.getState();
+    const wireAfterLeft = afterLeft.wires[0];
+    expect(wireAfterLeft.waypoints).toEqual(bendsBefore);
+
+    const afterNodeMap = new Map(afterLeft.nodes.map((n) => [n.id, n]));
+    const afterWireMap = new Map(afterLeft.wires.map((w) => [w.id, w]));
+    const epAfterLeft = ManhattanRouter.resolveWireEndpoints(wireAfterLeft, afterNodeMap, afterWireMap)!;
+    const routedAfterLeft = ManhattanRouter.routeOrthogonal(
+      epAfterLeft.p1,
+      epAfterLeft.dir1,
+      epAfterLeft.p2,
+      epAfterLeft.dir2,
+      wireAfterLeft.margins,
+      undefined,
+      undefined,
+      wireAfterLeft.waypoints
+    );
+
+    // Same bend count and exact same interior corners — only p1 moved left!
+    expect(routedAfterLeft.points.length).toBe(routedBefore.points.length);
+    expect(routedAfterLeft.points.slice(1, -1)).toEqual(bendsBefore);
+    expect(routedAfterLeft.points[0].x).toBe(epBefore.p1.x - 90);
+    expect(routedAfterLeft.points[0].y).toBe(epBefore.p1.y);
+
+    // Now drag n1 straight RIGHT by 60px (to x=150, still before the first bend)
+    useCircuitStore.getState().updateNodesPositions([{ id: "n1", position: { x: 150, y: 120 } }], true);
+    const afterRight = useCircuitStore.getState();
+    expect(afterRight.wires[0].waypoints).toEqual(bendsBefore);
+  });
+
+  it("moving a horizontal component with custom waypoints left/right via moveSelectedNodes preserves waypoints", () => {
+    const store = useCircuitStore.getState();
+    const customWaypoints = [
+      { x: 300, y: 120 },
+      { x: 300, y: 300 },
+    ];
+    store.loadProject({
+      version: "1.0",
+      metadata: { title: "Custom Waypoint Horizontal Nudge", author: "test", updatedAt: new Date().toISOString() },
+      nodes: [
+        {
+          id: "n1",
+          componentId: "lamp",
+          name: "H1",
+          position: { x: 180, y: 120 },
+          rotation: 1,
+          flipX: false,
+          flipY: false,
+          state: false,
+          isEnergized: false,
+        },
+        {
+          id: "n2",
+          componentId: "lamp",
+          name: "H2",
+          position: { x: 420, y: 300 },
+          rotation: 1,
+          flipX: false,
+          flipY: false,
+          state: false,
+          isEnergized: false,
+        },
+      ],
+      wires: [
+        {
+          id: "w1",
+          fromNodeId: "n1",
+          fromPortId: 0,
+          toNodeId: "n2",
+          toPortId: 1,
+          margins: { start: 0, center: 0, end: 0 },
+          waypoints: customWaypoints,
+          isHot: false,
+        },
+      ],
+    });
+
+    store.selectNode("n1", false);
+    store.moveSelectedNodes({ x: -60, y: 0 });
+
+    const afterNudge = useCircuitStore.getState();
+    expect(afterNudge.nodes.find((n) => n.id === "n1")?.position).toEqual({ x: 120, y: 120 });
+    expect(afterNudge.wires[0].waypoints).toEqual(customWaypoints);
+  });
 });

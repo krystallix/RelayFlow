@@ -19,7 +19,15 @@ import { getTranslation } from "@/i18n/translations";
 import { CadSvgGenerator, CadExportOptions } from "@/engine/export/CadSvgGenerator";
 import { svgCache } from "@/components/canvas/SymbolRenderer";
 import catalogData from "@/constants/components-catalog.json";
-import { Modal, Button } from "@/components/ui";
+import {
+  Modal,
+  Button,
+  Input,
+  Label,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui";
 
 const catalog = catalogData as Record<string, any>;
 const globalCadSymbolCache = new Map<string, string>();
@@ -301,19 +309,19 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
         isOpen={isOpen}
         onClose={onClose}
         maxWidthClassName="max-w-4xl"
-        className="max-h-[90vh] p-0 flex flex-col rounded-xl border-zinc-200 bg-white text-zinc-950 dark:border-white/10 dark:bg-[#0a0a0a] dark:text-zinc-100 overflow-hidden"
+        className="max-h-[90vh] p-0 flex flex-col overflow-hidden"
       >
         {/* DialogHeader */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-1.5 rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700">
+            <div className="p-1.5 rounded-md border border-border bg-muted text-muted-foreground">
               <Printer className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold tracking-tight text-zinc-900">
+              <h2 className="text-sm font-semibold tracking-tight text-foreground">
                 {t.title}
               </h2>
-              <p className="text-xs text-zinc-500 mt-0.5 truncate max-w-[280px] sm:max-w-md">
+              <p className="text-xs text-muted-foreground mt-0.5 truncate max-w-[280px] sm:max-w-md">
                 {title || "RelayFlow Circuit"} • {paperSize} {orientation} • {drawingStyle === "color" ? t.color : t.monochrome}
               </p>
             </div>
@@ -323,7 +331,6 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
             variant="ghost"
             size="icon-sm"
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-100 dark:hover:text-zinc-900"
             title="Close"
           >
             <X className="w-4 h-4" />
@@ -332,169 +339,127 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
 
         {/* Content Area: Left Settings + Right Blueprint Preview */}
         <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-          {/* Left Configuration Panel (shadcn Form styling) */}
-          <div className="w-full md:w-[320px] lg:w-[340px] shrink-0 p-5 border-b md:border-b-0 md:border-r border-zinc-200 overflow-y-auto space-y-5">
+          {/* Left Configuration Panel */}
+          <div className="w-full md:w-[320px] lg:w-[340px] shrink-0 p-5 border-b md:border-b-0 md:border-r border-border overflow-y-auto space-y-5">
             {/* 1. Drawing Style (Canvas Color vs CAD Monochrome) */}
             <div className="space-y-3">
-              <label className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 flex items-center gap-1.5">
+              <Label variant="mono" className="flex items-center gap-1.5 text-[10px]">
                 <Palette className="w-3.5 h-3.5" />
                 <span>{t.style}</span>
-              </label>
+              </Label>
 
-              <div className="grid grid-cols-2 p-1 rounded-lg bg-zinc-100 text-zinc-500 text-xs font-medium border border-zinc-200/70">
-                <button
-                  type="button"
-                  onClick={() => setDrawingStyle("color")}
-                  className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-                    drawingStyle === "color"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
-                      : "hover:text-zinc-900"
-                  }`}
-                >
-                  {t.color}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawingStyle("monochrome")}
-                  className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-                    drawingStyle === "monochrome"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
-                      : "hover:text-zinc-900"
-                  }`}
-                >
-                  {t.monochrome}
-                </button>
-              </div>
+              <Tabs
+                value={drawingStyle}
+                onValueChange={(v) => setDrawingStyle(v as "color" | "monochrome")}
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="color">{t.color}</TabsTrigger>
+                  <TabsTrigger value="monochrome">{t.monochrome}</TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
 
             {/* 2. Paper Size & Orientation */}
-            <div className="space-y-3 pt-1 border-t border-zinc-100">
-              <label className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 flex items-center gap-1.5">
+            <div className="space-y-3 pt-3 border-t border-border">
+              <Label variant="mono" className="flex items-center gap-1.5 text-[10px]">
                 <Layers className="w-3.5 h-3.5" />
                 <span>{t.paperSize} & {t.orientation}</span>
-              </label>
+              </Label>
 
-              {/* Size Segmented Control (shadcn TabsList) */}
-              <div className="grid grid-cols-2 p-1 rounded-lg bg-zinc-100 text-zinc-500 text-xs font-medium border border-zinc-200/70">
-                <button
-                  type="button"
-                  onClick={() => setPaperSize("A4")}
-                  className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-                    paperSize === "A4"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
-                      : "hover:text-zinc-900"
-                  }`}
-                >
-                  A4 (297×210)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaperSize("A3")}
-                  className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-                    paperSize === "A3"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
-                      : "hover:text-zinc-900"
-                  }`}
-                >
-                  A3 (420×297)
-                </button>
-              </div>
+              <Tabs
+                value={paperSize}
+                onValueChange={(v) => setPaperSize(v as "A4" | "A3")}
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="A4">A4 (297×210)</TabsTrigger>
+                  <TabsTrigger value="A3">A3 (420×297)</TabsTrigger>
+                </TabsList>
+              </Tabs>
 
-              {/* Orientation Segmented Control (shadcn TabsList) */}
-              <div className="grid grid-cols-2 p-1 rounded-lg bg-zinc-100 text-zinc-500 text-xs font-medium border border-zinc-200/70">
-                <button
-                  type="button"
-                  onClick={() => setOrientation("landscape")}
-                  className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-                    orientation === "landscape"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
-                      : "hover:text-zinc-900"
-                  }`}
-                >
-                  {t.landscape}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOrientation("portrait")}
-                  className={`py-1.5 px-3 rounded-md text-xs font-medium transition-all cursor-pointer ${
-                    orientation === "portrait"
-                      ? "bg-white text-zinc-950 shadow-xs font-semibold dark:bg-white dark:text-[#0a0a0a]"
-                      : "hover:text-zinc-900"
-                  }`}
-                >
-                  {t.portrait}
-                </button>
-              </div>
+              <Tabs
+                value={orientation}
+                onValueChange={(v) => setOrientation(v as "landscape" | "portrait")}
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="landscape">{t.landscape}</TabsTrigger>
+                  <TabsTrigger value="portrait">{t.portrait}</TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
 
-            {/* 2. Title Block Metadata Form (shadcn Input & Label) */}
-            <div className="space-y-3 pt-1 border-t border-zinc-100">
-              <label className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 flex items-center gap-1.5">
+            {/* 3. Title Block Metadata Form */}
+            <div className="space-y-3 pt-3 border-t border-border">
+              <Label variant="mono" className="flex items-center gap-1.5 text-[10px]">
                 <Settings className="w-3.5 h-3.5" />
                 <span>{t.titleBlock} (ISO 7200)</span>
-              </label>
+              </Label>
 
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-zinc-700">
+                  <Label htmlFor="cad-title" className="text-xs font-medium text-foreground">
                     {t.projectTitle}
-                  </label>
-                  <input
+                  </Label>
+                  <Input
+                    id="cad-title"
                     type="text"
+                    size="sm"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="flex h-8 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs shadow-xs transition-colors placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-900"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-zinc-700">
+                    <Label htmlFor="cad-author" className="text-xs font-medium text-foreground">
                       {t.drafter}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                      id="cad-author"
                       type="text"
+                      size="sm"
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
-                      className="flex h-8 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs shadow-xs transition-colors placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-900"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-zinc-700">
+                    <Label htmlFor="cad-revision" className="text-xs font-medium text-foreground">
                       {t.revision}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                      id="cad-revision"
                       type="text"
+                      size="sm"
                       value={revision}
                       onChange={(e) => setRevision(e.target.value)}
-                      className="flex h-8 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs shadow-xs transition-colors placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-900"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-zinc-700">
+                    <Label htmlFor="cad-org" className="text-xs font-medium text-foreground">
                       {t.organization}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                      id="cad-org"
                       type="text"
+                      size="sm"
                       value={organization}
                       onChange={(e) => setOrganization(e.target.value)}
-                      className="flex h-8 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs shadow-xs transition-colors placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-900"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-zinc-700">
+                    <Label htmlFor="cad-date" className="text-xs font-medium text-foreground">
                       {t.date}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                      id="cad-date"
                       type="date"
+                      size="sm"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="flex h-8 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs shadow-xs transition-colors placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-900"
                     />
                   </div>
                 </div>
@@ -503,19 +468,19 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
           </div>
 
           {/* Right Blueprint Sheet Preview */}
-          <div className="flex-1 min-w-0 p-5 bg-zinc-50 flex flex-col items-center justify-center overflow-hidden">
-            <div className="w-full flex items-center justify-between text-zinc-500 text-xs mb-3 px-1">
+          <div className="flex-1 min-w-0 p-5 bg-muted flex flex-col items-center justify-center overflow-hidden">
+            <div className="w-full flex items-center justify-between text-muted-foreground text-xs mb-3 px-1">
               <span className="flex items-center gap-1.5 font-medium">
                 <Eye className="w-3.5 h-3.5" />
                 <span>{t.preview}</span>
               </span>
-              <span className="font-mono text-[10px] text-zinc-400 uppercase">
+              <span className="font-mono text-[10px] text-subtle-foreground uppercase">
                 {paperSize} {orientation} • ISO 7200
               </span>
             </div>
 
             {/* Drawing Sheet Container with Soft Shadow */}
-            <div className="w-full h-full max-h-[460px] flex items-center justify-center p-4 rounded-lg border border-zinc-200 bg-white shadow-xs overflow-hidden">
+            <div className="w-full h-full max-h-[460px] flex items-center justify-center p-4 rounded-lg border border-border bg-white shadow-flat overflow-hidden">
               <div
                 className="w-full h-full flex items-center justify-center bg-white shadow-md rounded-[2px] overflow-hidden [&>svg]:w-full [&>svg]:h-full [&>svg]:max-h-full [&>svg]:object-contain"
                 dangerouslySetInnerHTML={{ __html: svgOutput }}
@@ -524,17 +489,17 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
           </div>
         </div>
 
-        {/* shadcn DialogFooter */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-zinc-200 bg-zinc-50/70 shrink-0">
-          {/* Left Action: Copy SVG (shadcn Button variant="outline") */}
-          <button
-            type="button"
+        {/* DialogFooter */}
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-border bg-muted/60 shrink-0">
+          {/* Left Action: Copy SVG */}
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleCopySvg}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-xs hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer transition-colors"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-zinc-400" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
             <span>{copied ? t.copied : t.copySvg}</span>
-          </button>
+          </Button>
 
           {/* Right Actions: PNG, Print/PDF, SVG */}
           <div className="flex items-center gap-2">
@@ -542,9 +507,8 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
               variant="outline"
               size="sm"
               onClick={handleDownloadPng}
-              className="border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-100 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/10"
             >
-              <ImageIcon className="w-3.5 h-3.5 text-zinc-400" />
+              <ImageIcon className="w-3.5 h-3.5 text-muted-foreground" />
               <span>PNG</span>
             </Button>
 
@@ -552,9 +516,8 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
               variant="secondary"
               size="sm"
               onClick={handlePrintPdf}
-              className="bg-zinc-100 text-zinc-900 hover:bg-zinc-200/80 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200/80"
             >
-              <Printer className="w-3.5 h-3.5 text-zinc-600" />
+              <Printer className="w-3.5 h-3.5" />
               <span>{t.downloadPdf}</span>
             </Button>
 
@@ -562,9 +525,8 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
               variant="primary"
               size="sm"
               onClick={handleDownloadSvg}
-              className="bg-zinc-900 text-zinc-50 hover:bg-zinc-900/90 dark:bg-zinc-900 dark:text-zinc-50 dark:hover:bg-zinc-900/90"
             >
-              <Download className="w-3.5 h-3.5 text-zinc-100" />
+              <Download className="w-3.5 h-3.5" />
               <span>{t.downloadSvg}</span>
             </Button>
           </div>

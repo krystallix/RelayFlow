@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");
-@import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@import "@pine/ui/theme.css";
+@source "../../node_modules/@pine/ui/dist";
 
 /*
   xAI design system tokens
@@ -110,7 +110,7 @@ html.dark {
   --color-zinc-950: #0a0a0a;
 
   --canvas: #070707;
-  --surface: #0a0a0a;
+  --surface: #0f0f0f;
   --surface-raised: #111111;
   --hairline: #1f1f1f;
   --hairline-soft: #171717;

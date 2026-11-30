@@ -310,7 +310,11 @@ interface CircuitStoreState {
     commitToHistory?: boolean
   ) => void;
   moveSelectedNodes: (delta: { x: number; y: number }) => void;
-  updateNodesPositions: (updates: Array<{ id: string | number; position: { x: number; y: number } }>, commitToHistory?: boolean) => void;
+  updateNodesPositions: (
+    updates: Array<{ id: string | number; position: { x: number; y: number } }>,
+    commitToHistory?: boolean,
+    baseSnapshot?: { nodes: CircuitNode[]; wires: CircuitWire[] }
+  ) => void;
   rotateSelectedNodes: (direction?: "cw" | "ccw") => void;
   rotateNode: (nodeId: string | number, direction?: "cw" | "ccw") => void;
   flipSelectedNodes: (axis: "x" | "y") => void;
@@ -1310,26 +1314,38 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         if (!hasMovable) return {};
         const history = pushHistory(state);
 
+        const movedIds = new Set<string | number>();
         const updatedNodes = state.nodes.map((n) => {
           if (!state.selectedNodeIds.has(n.id) || n.locked) return n;
+          const targetX = Math.round((n.position.x + delta.x) / 30) * 30;
+          const targetY = Math.round((n.position.y + delta.y) / 30) * 30;
+          if (targetX !== n.position.x || targetY !== n.position.y) {
+            movedIds.add(n.id);
+          }
           return {
             ...n,
             position: {
-              x: Math.round((n.position.x + delta.x) / 30) * 30,
-              y: Math.round((n.position.y + delta.y) / 30) * 30,
+              x: targetX,
+              y: targetY,
             },
           };
         });
 
-        return { nodes: updatedNodes, ...history };
+        const nextWires =
+          movedIds.size > 0
+            ? ManhattanRouter.preserveWiresOnNodeMove(state.wires, state.nodes, updatedNodes, movedIds)
+            : state.wires;
+
+        return { nodes: updatedNodes, wires: nextWires, ...history };
       });
     },
 
-    updateNodesPositions: (updates, commitToHistory = false) => {
+    updateNodesPositions: (updates, commitToHistory = false, baseSnapshot) => {
       set((state) => {
         const history = commitToHistory ? pushHistory(state) : {};
         const updateMap = new Map(updates.map((u) => [u.id, u.position]));
         let hasChanged = false;
+        const movedIds = new Set<string | number>();
         const updatedNodes = state.nodes.map((n) => {
           if (n.locked) return n;
           const newPos = updateMap.get(n.id);
@@ -1340,6 +1356,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
             return n;
           }
           hasChanged = true;
+          movedIds.add(n.id);
           return {
             ...n,
             position: {
@@ -1353,13 +1370,23 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           return state;
         }
 
-        const nextWires = hasChanged
-          ? state.wires.map((w) =>
-              w.waypoints && (updateMap.has(w.fromNodeId) || updateMap.has(w.toNodeId))
-                ? { ...w, waypoints: undefined }
-                : w
+        const baseNodes = baseSnapshot?.nodes ?? state.nodes;
+        const baseWires = baseSnapshot?.wires ?? state.wires;
+        const effectiveMovedIds = baseSnapshot
+          ? new Set(
+              updatedNodes
+                .filter((n) => {
+                  const orig = baseNodes.find((b) => b.id === n.id);
+                  return orig && (orig.position.x !== n.position.x || orig.position.y !== n.position.y);
+                })
+                .map((n) => n.id)
             )
-          : state.wires;
+          : movedIds;
+
+        const nextWires =
+          effectiveMovedIds.size > 0
+            ? ManhattanRouter.preserveWiresOnNodeMove(baseWires, baseNodes, updatedNodes, effectiveMovedIds)
+            : baseWires;
 
         if (commitToHistory) {
           saveToLocalStorage({ projectTitle: state.projectTitle, nodes: updatedNodes, wires: nextWires });

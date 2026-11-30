@@ -6,6 +6,7 @@ import { SlidersHorizontal, ChevronUp, ChevronDown } from "lucide-react";
 import {
   Button,
   Checkbox,
+  Label,
   SideSheet,
   SideSheetHeader,
   SideSheetBody,
@@ -158,7 +159,7 @@ export const PreferencesSheet: React.FC = React.memo(() => {
       side="right"
       modal={false}
       widthClassName="w-full sm:w-[340px] md:w-[356px]"
-      className="bg-white text-zinc-950 border-zinc-200/80 dark:bg-[#0a0a0a] dark:text-zinc-100 dark:border-white/10 select-none pointer-events-auto"
+      className="select-none pointer-events-auto"
     >
       <SideSheetHeader
         title={isId ? "Preferensi Tampilan" : "View Preferences"}
@@ -166,12 +167,12 @@ export const PreferencesSheet: React.FC = React.memo(() => {
         onClose={() => setIsPreferencesOpen(false)}
       />
 
-      <SideSheetBody className="space-y-0 divide-y divide-zinc-100 dark:divide-white/10 py-1">
+      <SideSheetBody className="space-y-0 divide-y divide-border py-1">
         {/* Section: Labels & Typography */}
         <section className="py-4 space-y-2.5">
-          <h3 className="font-mono text-[10.5px] font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-[0.14em]">
+          <Label variant="mono" className="block text-[10.5px] text-subtle-foreground">
             {isId ? "Label & Tipografi" : "Labels & Typography"}
-          </h3>
+          </Label>
 
           <div className="space-y-1">
             <PxInput
@@ -231,9 +232,9 @@ export const PreferencesSheet: React.FC = React.memo(() => {
 
         {/* Section: Wires & Connections */}
         <section className="py-4 space-y-2.5">
-          <h3 className="font-mono text-[10.5px] font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-[0.14em]">
+          <Label variant="mono" className="block text-[10.5px] text-subtle-foreground">
             {isId ? "Kawat & Sambungan" : "Wires & Connections"}
-          </h3>
+          </Label>
 
           <PxInput
             label={isId ? "Ketebalan Garis Kawat" : "Wire Line Thickness"}
@@ -281,9 +282,9 @@ export const PreferencesSheet: React.FC = React.memo(() => {
 
         {/* Section: Canvas Grid */}
         <section className="py-4 space-y-2.5">
-          <h3 className="font-mono text-[10.5px] font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-[0.14em]">
+          <Label variant="mono" className="block text-[10.5px] text-subtle-foreground">
             {isId ? "Kisi Kanvas (Grid)" : "Canvas Grid"}
-          </h3>
+          </Label>
 
           <div className="space-y-0.5">
             <Checkbox
@@ -313,18 +314,17 @@ export const PreferencesSheet: React.FC = React.memo(() => {
       <SideSheetFooter>
         <Button
           variant="outline"
-          size="sm"
+          size="md"
           onClick={resetPreferences}
-          className="h-9 px-3.5 rounded-lg border-zinc-200/90 bg-white hover:bg-zinc-50 text-zinc-700 dark:border-white/15 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-white/5 font-medium"
         >
           {isId ? "Kembalikan Bawaan" : "Reset Default"}
         </Button>
 
         <Button
           variant="primary"
-          size="sm"
+          size="md"
           onClick={() => setIsPreferencesOpen(false)}
-          className="h-9 px-5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-zinc-950 font-semibold"
+          className="px-5 font-semibold"
         >
           {isId ? "Selesai" : "Done"}
         </Button>

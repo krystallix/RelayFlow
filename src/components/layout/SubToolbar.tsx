@@ -17,7 +17,13 @@ import {
   SlidersHorizontal,
   LayoutGrid,
 } from "lucide-react";
-import { Dropdown, DropdownItem } from "@/components/ui";
+import {
+  Dropdown,
+  DropdownItem,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui";
 
 interface SubToolbarProps {
   onAutoLayout?: () => void;
@@ -39,58 +45,34 @@ const TooltipButton: React.FC<TooltipButtonProps> = ({
   tooltip,
   shortcut,
   active = false,
-  isDark,
   children,
 }) => {
-  const [hovered, setHovered] = useState(false);
-
   const colorClasses = active
-    ? isDark
-      ? "bg-white/15 text-white"
-      : "bg-zinc-100 text-zinc-900"
-    : isDark
-    ? "text-zinc-400 hover:text-zinc-100 hover:bg-white/10"
-    : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100/80";
+    ? "bg-secondary text-foreground"
+    : "text-muted-foreground hover:text-foreground hover:bg-secondary";
 
   return (
-    <div
-      className="relative flex items-center justify-center"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      <button
+    <Tooltip>
+      <TooltipTrigger
+        type="button"
         onClick={onClick}
         disabled={disabled}
         aria-label={tooltip}
-        className={`p-1.5 rounded-lg transition-all flex items-center justify-center disabled:opacity-25 disabled:pointer-events-none select-none ${colorClasses}`}
+        className={`p-1.5 rounded-lg transition-all flex items-center justify-center disabled:opacity-25 disabled:pointer-events-none select-none cursor-pointer ${colorClasses}`}
       >
         {children}
-      </button>
-
-      {/* Floating Tooltip below Island */}
-      {hovered && !disabled && (
-        <div
-          className={`absolute top-full mt-2.5 pointer-events-none z-50 whitespace-nowrap px-2.5 py-1 text-[11px] font-sans font-medium rounded-lg shadow-2xl border animate-in fade-in zoom-in-95 duration-100 flex items-center gap-1.5 ${
-            isDark
-              ? "bg-[#121212] text-zinc-200 border-white/15 shadow-black/80"
-              : "bg-slate-900 text-slate-100 border-slate-800 shadow-slate-900/30"
-          }`}
-        >
+      </TooltipTrigger>
+      {!disabled && (
+        <TooltipContent side="bottom" sideOffset={8} className="flex items-center gap-1.5">
           <span>{tooltip}</span>
           {shortcut && (
-            <span
-              className={`text-[9.5px] font-mono px-1 py-0.2 rounded border ${
-                isDark
-                  ? "bg-white/10 text-zinc-400 border-white/10"
-                  : "bg-white/15 text-slate-300 border-white/10"
-              }`}
-            >
+            <span className="text-[9.5px] font-mono px-1 py-0.2 rounded border border-current/20 bg-current/10">
               {shortcut}
             </span>
           )}
-        </div>
+        </TooltipContent>
       )}
-    </div>
+    </Tooltip>
   );
 };
 

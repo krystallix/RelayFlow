@@ -8,7 +8,7 @@ import {
   CURRENT_CHANGELOG_VERSION,
   ChangelogItemType,
 } from "@/constants/changelog";
-import { Modal, ModalHeader, ModalFooter, Button } from "@/components/ui";
+import { Modal, ModalHeader, ModalFooter, Button, Badge } from "@/components/ui";
 
 interface ChangelogModalProps {
   isOpen: boolean;
@@ -61,28 +61,25 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
         {CHANGELOG_RELEASES.map((release, releaseIdx) => (
           <section
             key={release.version}
-            className={
-              releaseIdx > 0
-                ? "pt-4 border-t border-zinc-200/80 dark:border-white/10"
-                : undefined
-            }
+            className={releaseIdx > 0 ? "pt-4 border-t border-border" : undefined}
           >
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${
+                <Badge
+                  variant="neutral"
+                  className={
                     releaseIdx === 0
-                      ? "bg-zinc-950 text-white border-zinc-950 dark:bg-white dark:text-zinc-950 dark:border-white"
-                      : "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-white/[0.05] dark:text-zinc-400 dark:border-white/10"
-                  }`}
+                      ? "font-mono text-[10px] rounded-md bg-primary text-primary-foreground border-primary shrink-0"
+                      : "font-mono text-[10px] rounded-md shrink-0"
+                  }
                 >
                   v{release.version}
-                </span>
-                <h4 className="font-display text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 truncate">
+                </Badge>
+                <h4 className="font-display text-[13px] font-semibold tracking-tight text-foreground truncate">
                   {isId ? release.title.id : release.title.en}
                 </h4>
               </div>
-              <span className="text-[10.5px] font-mono text-zinc-400 dark:text-zinc-500 shrink-0 tabular-nums">
+              <span className="text-[10.5px] font-mono text-subtle-foreground shrink-0 tabular-nums">
                 {release.date}
               </span>
             </div>
@@ -93,14 +90,15 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
                 return (
                   <li
                     key={`${release.version}-${idx}`}
-                    className="flex items-start gap-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300"
+                    className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground"
                   >
-                    <span
-                      className={`mt-0.5 shrink-0 font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] px-1.5 py-0.5 rounded border ${meta.pillClass}`}
+                    <Badge
+                      variant="neutral"
+                      className={`mt-0.5 shrink-0 font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] px-1.5 py-0.5 rounded ${meta.pillClass}`}
                     >
                       {isId ? meta.id : meta.en}
-                    </span>
-                    <span className="flex-1">{isId ? item.id : item.en}</span>
+                    </Badge>
+                    <span className="flex-1 text-foreground/90">{isId ? item.id : item.en}</span>
                   </li>
                 );
               })}
@@ -110,7 +108,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
       </div>
 
       <ModalFooter className="justify-between">
-        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+        <span className="text-[11px] text-subtle-foreground">
           {isId
             ? "Dapat dibuka kembali lewat menu Help"
             : "Reopen anytime from the Help menu"}
