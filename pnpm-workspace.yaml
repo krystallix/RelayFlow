@@ -1,8 +1,9 @@
-allowBuilds:
-  esbuild: set this to true or false
-  sharp: set this to true or false
+# Allow trusted first-party packages published within pnpm's minimumReleaseAge window.
+minimumReleaseAgeExclude:
+  - "@risewise/pine-ui"
+
 # pnpm v11 reads lifecycle build-script approvals from workspace config.
 # Required for Next.js image optimization (sharp) and test tooling (esbuild).
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
+allowBuilds:
+  esbuild: true
+  sharp: true

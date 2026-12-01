@@ -8,7 +8,7 @@ WORKDIR /app
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
 RUN corepack enable pnpm
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # The project does not need install-time lifecycle scripts. Avoid pnpm's
 # interactive approval policy in a non-interactive Dokploy Docker build.
 RUN pnpm install --frozen-lockfile --ignore-scripts
