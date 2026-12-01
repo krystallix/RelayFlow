@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   output: "standalone",
-  transpilePackages: ["@pine/ui"],
+  transpilePackages: ["@risewise/pine-ui"],
 };
 
 export default nextConfig;

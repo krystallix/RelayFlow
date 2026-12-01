@@ -31,6 +31,8 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [showMiniMap, setShowMiniMap] = useState(false);
   const [probeActive, setProbeActive] = useState(false);
+  const [isCanvasSearchOpen, setIsCanvasSearchOpen] = useState(false);
+  const [canvasSearchFocusTrigger, setCanvasSearchFocusTrigger] = useState(0);
   const zoomToFitRef = useRef<(() => void) | null>(null);
   const [loadingViewerProject, setLoadingViewerProject] = useState(Boolean(viewerProjectId));
   const [projectNotFound, setProjectNotFound] = useState(false);
@@ -115,9 +117,15 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
     setProjectTitle,
   ]);
 
-  // Keyboard shortcut Ctrl+B / Cmd+B to toggle Component Library Sidebar on desktop
+  // Keyboard shortcuts: Ctrl/Cmd+B to toggle Component Library Sidebar, Ctrl/Cmd+F to search canvas components
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setIsCanvasSearchOpen(true);
+        setCanvasSearchFocusTrigger((prev) => prev + 1);
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         const tag = (e.target as HTMLElement)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement)?.isContentEditable) {
@@ -242,7 +250,16 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
         )}
         <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden relative">
           {/* SubToolbar positioned to the right of Sidebar, above the Canvas */}
-          <SubToolbar />
+          <SubToolbar
+            isSearchOpen={isCanvasSearchOpen}
+            onToggleSearch={() => {
+              setIsCanvasSearchOpen((prev) => {
+                const next = !prev;
+                if (next) setCanvasSearchFocusTrigger((t) => t + 1);
+                return next;
+              });
+            }}
+          />
           <FlowCanvas
             zoomScale={zoomScale}
             panOffset={panOffset}
@@ -253,6 +270,9 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
             onToggleMiniMap={() => setShowMiniMap((prev) => !prev)}
             probeActive={probeActive}
             onToggleProbe={() => setProbeActive((prev) => !prev)}
+            isSearchOpen={isCanvasSearchOpen}
+            onCloseSearch={() => setIsCanvasSearchOpen(false)}
+            searchFocusTrigger={canvasSearchFocusTrigger}
             onRegisterZoomToFit={(fn) => {
               zoomToFitRef.current = fn;
             }}

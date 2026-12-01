@@ -12,6 +12,7 @@ import { MiniMap } from "./MiniMap";
 import { ControlPanelBoard } from "./ControlPanelBoard";
 import { ContextMenu, ContextMenuTarget } from "./ContextMenu";
 import { VirtualProbeHUD, ProbeReading } from "./VirtualProbeHUD";
+import { CanvasSearchBar } from "./CanvasSearchBar";
 import {
   AlertTriangle,
   Search,
@@ -53,6 +54,9 @@ interface FlowCanvasProps {
   onToggleMiniMap?: () => void;
   probeActive?: boolean;
   onToggleProbe?: () => void;
+  isSearchOpen?: boolean;
+  onCloseSearch?: () => void;
+  searchFocusTrigger?: number;
   onRegisterZoomToFit?: (fn: () => void) => void;
 }
 
@@ -76,6 +80,9 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   onToggleMiniMap,
   probeActive: controlledProbeActive,
   onToggleProbe,
+  isSearchOpen = false,
+  onCloseSearch,
+  searchFocusTrigger = 0,
   onRegisterZoomToFit,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -192,6 +199,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   const wireRoutingMode = useCircuitStore((s) => s.wireRoutingMode);
   const wireDraft = useCircuitStore((s) => s.wireDraft);
   const theme = useCircuitStore((s) => s.theme);
+  const locale = useCircuitStore((s) => s.locale);
   const showGrid = useCircuitStore((s) => s.canvasPreferences.showGrid);
   const showSubGrid = useCircuitStore((s) => s.canvasPreferences.showSubGrid);
   const showMajorGrid = useCircuitStore((s) => s.canvasPreferences.showMajorGrid);
@@ -2046,6 +2054,28 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
           </button>
         </div>
       )}
+
+      {/* Canvas Component Search Bar (Top-Right Corner, Ctrl/Cmd+F) */}
+      <CanvasSearchBar
+        isOpen={isSearchOpen}
+        onClose={() => onCloseSearch?.()}
+        nodes={nodes}
+        isDark={isDark}
+        locale={locale}
+        focusTrigger={searchFocusTrigger}
+        onSelectMatch={(node) => {
+          if (!isReadOnlyViewer) {
+            selectNode(node.id);
+          }
+          const rect = containerRef.current?.getBoundingClientRect();
+          const viewW = rect ? rect.width : typeof window !== "undefined" ? window.innerWidth : 800;
+          const viewH = rect ? rect.height : typeof window !== "undefined" ? window.innerHeight : 600;
+          setPanOffset({
+            x: viewW / 2 - node.position.x * zoomScaleRef.current,
+            y: viewH / 2 - node.position.y * zoomScaleRef.current,
+          });
+        }}
+      />
 
       {/* World Space Container (Transformed via Pan & Zoom) */}
       <div

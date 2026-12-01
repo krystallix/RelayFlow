@@ -15,4 +15,4 @@ export {
   type CardContentProps,
   type CardFooterProps,
   type CardVariantProps,
-} from "@pine/ui";
+} from "@risewise/pine-ui";

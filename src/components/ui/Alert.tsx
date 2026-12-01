@@ -9,4 +9,4 @@ export {
   type AlertTitleProps,
   type AlertDescriptionProps,
   type AlertVariantProps,
-} from "@pine/ui";
+} from "@risewise/pine-ui";

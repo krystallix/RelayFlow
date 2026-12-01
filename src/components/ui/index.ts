@@ -105,4 +105,4 @@ export {
   RadioGroupItem,
   Slider,
   Progress,
-} from "@pine/ui";
+} from "@risewise/pine-ui";

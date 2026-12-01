@@ -4,7 +4,7 @@ import React from "react";
 import {
   Badge as PineBadge,
   type BadgeProps as PineBadgeProps,
-} from "@pine/ui";
+} from "@risewise/pine-ui";
 
 export type BadgeVariant =
   | "neutral"
@@ -34,7 +34,7 @@ const VARIANT_MAP: Record<BadgeVariant, NonNullable<PineBadgeProps["variant"]>> 
 };
 
 /**
- * Compact status pill/badge powered by @pine/ui.
+ * Compact status pill/badge powered by @risewise/pine-ui.
  */
 export const Badge: React.FC<BadgeProps> = ({
   variant = "neutral",

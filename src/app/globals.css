@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");
-@import "@pine/ui/theme.css";
-@source "../../node_modules/@pine/ui/dist";
+@import "@risewise/pine-ui/theme.css";
+@source "../../node_modules/@risewise/pine-ui/dist";
 
 /*
   xAI design system tokens

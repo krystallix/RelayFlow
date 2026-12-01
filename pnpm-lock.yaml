@@ -8,9 +8,9 @@ importers:
 
   .:
     dependencies:
-      '@pine/ui':
-        specifier: file:../pine-ui/packages/ui
-        version: file:../pine-ui/packages/ui(@types/react@19.3.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+      '@risewise/pine-ui':
+        specifier: 0.1.0
+        version: 0.1.0(@types/react@19.3.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@supabase/supabase-js':
         specifier: ^2.119.0
         version: 2.119.0
@@ -472,8 +472,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@pine/ui@file:../pine-ui/packages/ui':
-    resolution: {directory: ../pine-ui/packages/ui, type: directory}
+  '@risewise/pine-ui@0.1.0':
+    resolution: {integrity: sha512-spCNLgc7T86B1UolfsrZdHMjTSvNhO416YBtNDXhURyt0E4AfCDGmAKxdzUtBYFxLc/4TPnPke/LPCJHgro76w==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -1540,7 +1540,7 @@ snapshots:
   '@next/swc-win32-x64-msvc@15.2.0':
     optional: true
 
-  '@pine/ui@file:../pine-ui/packages/ui(@types/react@19.3.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
+  '@risewise/pine-ui@0.1.0(@types/react@19.3.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       class-variance-authority: 0.7.1

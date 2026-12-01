@@ -6,7 +6,7 @@ import {
   Sheet,
   SheetContent,
   Button as PineButton,
-} from "@pine/ui";
+} from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface SideSheetProps {
@@ -23,7 +23,7 @@ export interface SideSheetProps {
 }
 
 /**
- * Slide-over side panel powered by @pine/ui Sheet (modal) and Pine UI surface tokens (non-blocking inspector).
+ * Slide-over side panel powered by @risewise/pine-ui Sheet (modal) and Pine UI surface tokens (non-blocking inspector).
  */
 export const SideSheet: React.FC<SideSheetProps> = ({
   isOpen,

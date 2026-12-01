@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@pine/ui": "file:../pine-ui/packages/ui",
+    "@risewise/pine-ui": "0.1.0",
     "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/postcss": "^4.0.7",
     "clsx": "2.1.1",

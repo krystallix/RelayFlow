@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { Check, ChevronRight } from "lucide-react";
-import { Separator } from "@pine/ui";
+import { Separator } from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface DropdownProps {
@@ -16,7 +16,7 @@ export interface DropdownProps {
 }
 
 /**
- * Dropdown menu container styled with @pine/ui surface & elevation tokens.
+ * Dropdown menu container styled with @risewise/pine-ui surface & elevation tokens.
  */
 export const Dropdown: React.FC<DropdownProps> = ({
   isOpen,

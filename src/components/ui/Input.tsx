@@ -4,7 +4,7 @@ import React from "react";
 import {
   Input as PineInput,
   type InputProps as PineInputProps,
-} from "@pine/ui";
+} from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface InputProps extends Omit<PineInputProps, "className"> {
@@ -15,7 +15,7 @@ export interface InputProps extends Omit<PineInputProps, "className"> {
 }
 
 /**
- * Text input primitive powered by @pine/ui with optional leading icon or trailing element.
+ * Text input primitive powered by @risewise/pine-ui with optional leading icon or trailing element.
  */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, containerClassName, leftIcon, rightElement, size = "md", ...props }, ref) => {

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { X } from "lucide-react";
-import { Dialog, DialogContent, Button as PineButton } from "@pine/ui";
+import { Dialog, DialogContent, Button as PineButton } from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface ModalProps {
@@ -14,7 +14,7 @@ export interface ModalProps {
 }
 
 /**
- * Centered dialog modal powered by @pine/ui Dialog (accessible portal, Escape, backdrop).
+ * Centered dialog modal powered by @risewise/pine-ui Dialog (accessible portal, Escape, backdrop).
  */
 export const Modal: React.FC<ModalProps> = ({
   isOpen,

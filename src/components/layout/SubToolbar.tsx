@@ -16,6 +16,7 @@ import {
   MoreVertical,
   SlidersHorizontal,
   LayoutGrid,
+  Search,
 } from "lucide-react";
 import {
   Dropdown,
@@ -27,6 +28,8 @@ import {
 
 interface SubToolbarProps {
   onAutoLayout?: () => void;
+  isSearchOpen?: boolean;
+  onToggleSearch?: () => void;
 }
 
 interface TooltipButtonProps {
@@ -76,7 +79,11 @@ const TooltipButton: React.FC<TooltipButtonProps> = ({
   );
 };
 
-export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
+export const SubToolbar: React.FC<SubToolbarProps> = ({
+  onAutoLayout,
+  isSearchOpen = false,
+  onToggleSearch,
+}) => {
   const {
     isSimulating,
     isReadOnlyViewer,
@@ -259,6 +266,18 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
           >
             <LayoutGrid className="w-4 h-4" />
           </TooltipButton>
+
+          {onToggleSearch && (
+            <TooltipButton
+              onClick={onToggleSearch}
+              tooltip={locale === "id" ? "Cari Komponen" : "Find Component"}
+              shortcut="Ctrl+F"
+              active={isSearchOpen}
+              isDark={isDark}
+            >
+              <Search className="w-4 h-4" />
+            </TooltipButton>
+          )}
         </div>
 
         {/* Mobile Overflow Menu (3-dot button collapsing secondary tools) */}
@@ -331,6 +350,19 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({ onAutoLayout }) => {
             >
               {locale === "id" ? "Panel Kontrol Langsung" : "Live Control Panel"}
             </DropdownItem>
+            {onToggleSearch && (
+              <DropdownItem
+                icon={<Search className="w-4 h-4" />}
+                checked={isSearchOpen}
+                shortcut="Ctrl+F"
+                onClick={() => {
+                  onToggleSearch();
+                  setMobileMoreOpen(false);
+                }}
+              >
+                {locale === "id" ? "Cari Komponen" : "Find Component"}
+              </DropdownItem>
+            )}
           </Dropdown>
         </div>
       </div>

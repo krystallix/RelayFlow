@@ -4,7 +4,7 @@ import React from "react";
 import {
   Button as PineButton,
   type ButtonProps as PineButtonProps,
-} from "@pine/ui";
+} from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export type ButtonVariant =
@@ -39,7 +39,7 @@ const EXTRA_SIZE_CLASSES: Partial<Record<ButtonSize, string>> = {
 };
 
 /**
- * Button primitive powered by @pine/ui with RelayFlow convenience variants & sizes.
+ * Button primitive powered by @risewise/pine-ui with RelayFlow convenience variants & sizes.
  */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "outline", size = "sm", type = "button", ...props }, ref) => {

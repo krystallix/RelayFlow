@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Checkbox as PineCheckbox } from "@pine/ui";
+import { Checkbox as PineCheckbox } from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface CheckboxProps {
@@ -15,7 +15,7 @@ export interface CheckboxProps {
 }
 
 /**
- * Accessible checkbox powered by @pine/ui with optional label and description.
+ * Accessible checkbox powered by @risewise/pine-ui with optional label and description.
  */
 export const Checkbox: React.FC<CheckboxProps> = ({
   id,
