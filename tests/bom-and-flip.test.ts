@@ -55,8 +55,9 @@ describe("BOM Calculation & Detailed Relay / Contactor Breakdown", () => {
     expect(groups[0].type).toBe("Contactor");
     expect(groups[0].total).toBe(1);
     expect(groups[0].variants[0].label).toBe("Contactor 3P + 2 Aux");
-    expect(groups[0].variants[0].description).toBe("3P Main · 1 NO 1 NC");
-    expect(groups[0].variants[0].warning).toBeUndefined();
+    expect(groups[0].variants[0].subVariants?.[0].label).toBe("1 NO 1 NC");
+    expect(groups[0].variants[0].subVariants?.[0].description).toBe("3P Main · 1 NO 1 NC");
+    expect(groups[0].variants[0].subVariants?.[0].warning).toBeUndefined();
   });
 
   it("does NOT misclassify auxiliary delay contacts 'for Contactors' as Power Contactors", () => {
@@ -72,10 +73,10 @@ describe("BOM Calculation & Detailed Relay / Contactor Breakdown", () => {
     ];
 
     const summary = getCircuitComponentSummary(nodes);
-    expect(summary).toEqual([["Timer", 1]]);
+    expect(summary).toEqual([["Relay Timer", 1]]);
   });
 
-  it("groups relay coil + 2 aux contacts (1 NO, 1 NC) as 'Relay 2 Contact' with '1 NO 1 NC' description", () => {
+  it("groups relay coil + 2 aux contacts (1 NO, 1 NC) under 3-level hierarchy: Relay -> Relay 2 Contact -> 1 NO 1 NC", () => {
     const nodes: CircuitNode[] = [
       makeNode({ id: "1", componentId: "coil", category: "coils", name: "Coil", tag: "K1" }),
       makeNode({ id: "2", componentId: "contactNO", category: "auxiliaries", name: "Contact NO", tag: "K1" }),
@@ -91,9 +92,11 @@ describe("BOM Calculation & Detailed Relay / Contactor Breakdown", () => {
     expect(groups[0].total).toBe(2);
     expect(groups[0].variants).toHaveLength(1);
     expect(groups[0].variants[0].label).toBe("Relay 2 Contact");
-    expect(groups[0].variants[0].description).toBe("1 NO 1 NC");
     expect(groups[0].variants[0].quantity).toBe(2);
-    expect(groups[0].variants[0].tags).toEqual(["K1", "K2"]);
+    expect(groups[0].variants[0].subVariants).toHaveLength(1);
+    expect(groups[0].variants[0].subVariants?.[0].label).toBe("1 NO 1 NC");
+    expect(groups[0].variants[0].subVariants?.[0].quantity).toBe(2);
+    expect(groups[0].variants[0].subVariants?.[0].tags).toEqual(["K1", "K2"]);
   });
 
   it("flags power contactor without coil with Missing Coil warning and does not inflate Relay count for untagged aux", () => {
@@ -125,6 +128,77 @@ describe("BOM Calculation & Detailed Relay / Contactor Breakdown", () => {
     expect(groups[0].type).toBe("Relay");
     expect(groups[0].total).toBe(1);
     expect(groups[0].variants[0].label).toBe("Relay 2 Contact");
-    expect(groups[0].variants[0].description).toBe("1 NO 1 NC");
+    expect(groups[0].variants[0].subVariants?.[0].label).toBe("1 NO 1 NC");
+  });
+
+  it("separates Relay from Relay Timer and aggregates 3-level sub-categories accurately", () => {
+    const nodes: CircuitNode[] = [
+      // Regular Relays (5 total):
+      // 2x Relay 2 Contact (1 NO 1 NC): K1, K2
+      makeNode({ id: "k1-c", componentId: "coil", category: "coils", name: "Coil", tag: "K1" }),
+      makeNode({ id: "k1-no", componentId: "contactNO", category: "auxiliaries", name: "Contact NO", tag: "K1" }),
+      makeNode({ id: "k1-nc", componentId: "contactNC", category: "auxiliaries", name: "Contact NC", tag: "K1" }),
+      makeNode({ id: "k2-c", componentId: "coil", category: "coils", name: "Coil", tag: "K2" }),
+      makeNode({ id: "k2-nonc", componentId: "contactNONC", category: "auxiliaries", name: "Contact NCNO", tag: "K2" }),
+      // 1x Relay 2 Contact (2 NO): K3
+      makeNode({ id: "k3-c", componentId: "coil", category: "coils", name: "Coil", tag: "K3" }),
+      makeNode({ id: "k3-no1", componentId: "contactNO", category: "auxiliaries", name: "Contact NO", tag: "K3" }),
+      makeNode({ id: "k3-no2", componentId: "contactNO", category: "auxiliaries", name: "Contact NO", tag: "K3" }),
+      // 1x Relay 1 Contact (1 NO): K4
+      makeNode({ id: "k4-c", componentId: "coil", category: "coils", name: "Coil", tag: "K4" }),
+      makeNode({ id: "k4-no", componentId: "contactNO", category: "auxiliaries", name: "Contact NO", tag: "K4" }),
+      // 1x Relay 1 Contact (1 NC): K5
+      makeNode({ id: "k5-c", componentId: "coil", category: "coils", name: "Coil", tag: "K5" }),
+      makeNode({ id: "k5-nc", componentId: "contactNC", category: "auxiliaries", name: "Contact NC", tag: "K5" }),
+
+      // Relay Timers (3 total):
+      // 1x On-Delay Timer 2 Contact (1 NO 1 NC): KT1
+      makeNode({ id: "kt1-c", componentId: "coilDelayOn", category: "coils", name: "On-Delay Relay Coil", tag: "KT1" }),
+      makeNode({ id: "kt1-no", componentId: "contactNODelayOn", category: "auxiliaries", name: "On-Delay Contact NO", tag: "KT1" }),
+      makeNode({ id: "kt1-nc", componentId: "contactNCDelayOn", category: "auxiliaries", name: "On-Delay Contact NC", tag: "KT1" }),
+      // 1x On-Delay Timer 2 Contact (2 NO): KT2
+      makeNode({ id: "kt2-c", componentId: "coilDelayOn", category: "coils", name: "On-Delay Relay Coil", tag: "KT2" }),
+      makeNode({ id: "kt2-no1", componentId: "contactNODelayOn", category: "auxiliaries", name: "On-Delay Contact NO", tag: "KT2" }),
+      makeNode({ id: "kt2-no2", componentId: "contactNODelayOn", category: "auxiliaries", name: "On-Delay Contact NO", tag: "KT2" }),
+      // 1x Off-Delay Timer contact without timer coil (must still be Relay Timer with Missing Coil warning): KT3
+      makeNode({ id: "kt3-no", componentId: "contactNODelayOff", category: "auxiliaries", name: "Off-Delay Contact NO", tag: "KT3" }),
+    ];
+
+    const groups = getDetailedBomGroups(nodes);
+    const relayGroup = groups.find((g) => g.type === "Relay")!;
+    const timerGroup = groups.find((g) => g.type === "Relay Timer")!;
+
+    expect(relayGroup).toBeDefined();
+    expect(timerGroup).toBeDefined();
+    expect(relayGroup.total).toBe(5);
+    expect(timerGroup.total).toBe(3);
+
+    // Relay Level 2 -> Level 3
+    const relay2 = relayGroup.variants.find((v) => v.label === "Relay 2 Contact")!;
+    expect(relay2.quantity).toBe(3);
+    expect(relay2.subVariants?.map((s) => [s.label, s.quantity])).toEqual([
+      ["1 NO 1 NC", 2],
+      ["2 NO", 1],
+    ]);
+
+    const relay1 = relayGroup.variants.find((v) => v.label === "Relay 1 Contact")!;
+    expect(relay1.quantity).toBe(2);
+    expect(relay1.subVariants?.map((s) => [s.label, s.quantity])).toEqual([
+      ["1 NC", 1],
+      ["1 NO", 1],
+    ]);
+
+    // Relay Timer Level 2 -> Level 3
+    const onDelay2 = timerGroup.variants.find((v) => v.label === "On-Delay Timer 2 Contact")!;
+    expect(onDelay2.quantity).toBe(2);
+    expect(onDelay2.subVariants?.map((s) => [s.label, s.quantity])).toEqual([
+      ["1 NO 1 NC", 1],
+      ["2 NO", 1],
+    ]);
+
+    const offDelay1 = timerGroup.variants.find((v) => v.label === "Off-Delay Timer 1 Contact")!;
+    expect(offDelay1.quantity).toBe(1);
+    expect(offDelay1.subVariants?.[0].label).toBe("1 NO");
+    expect(offDelay1.subVariants?.[0].warning).toBe("Missing Coil");
   });
 });

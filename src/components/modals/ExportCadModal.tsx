@@ -12,6 +12,8 @@ import {
   Settings,
   Eye,
   Palette,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -38,7 +40,7 @@ interface ExportCadModalProps {
 }
 
 export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose }) => {
-  const { nodes, wires, projectTitle, locale, canvasPreferences } = useCircuitStore();
+  const { nodes, wires, projectTitle, locale, canvasPreferences, showWireLabels } = useCircuitStore();
   const { user } = useAuthStore();
   const t = getTranslation(locale).cadModal;
 
@@ -53,6 +55,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const [copied, setCopied] = useState(false);
+  const [previewPageIdx, setPreviewPageIdx] = useState(0);
   const [symbolSvgMap, setSymbolSvgMap] = useState<Map<string, string>>(() => {
     const initial = new Map<string, string>(globalCadSymbolCache);
     for (const [k, v] of svgCache.entries()) {
@@ -134,9 +137,9 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
     };
   }, [isOpen, nodes]);
 
-  // Generate Cad SVG Output (WYSIWYG Canvas Drawing Style & Preferences)
-  const svgOutput = useMemo(() => {
-    if (!isOpen) return "";
+  // Generate Multi-Page CAD SVG Output (Full-width, non-cutting components, off-sheet wire connectors)
+  const multiPageResult = useMemo(() => {
+    if (!isOpen) return { pages: [""], slices: [], effectiveScale: 1 };
     const options: CadExportOptions = {
       paperSize,
       orientation,
@@ -147,8 +150,9 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
       revision,
       date,
       preferences: canvasPreferences,
+      showWireLabels,
     };
-    return CadSvgGenerator.generateSvg(nodes, wires, options, symbolSvgMap);
+    return CadSvgGenerator.generateMultiPage(nodes, wires, options, symbolSvgMap);
   }, [
     isOpen,
     nodes,
@@ -162,8 +166,20 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
     revision,
     date,
     canvasPreferences,
+    showWireLabels,
     symbolSvgMap,
   ]);
+
+  const svgPages = multiPageResult.pages;
+  const totalPages = svgPages.length;
+  const safePageIdx = Math.min(previewPageIdx, Math.max(0, totalPages - 1));
+  const svgOutput = svgPages[safePageIdx] || "";
+
+  useEffect(() => {
+    if (previewPageIdx >= totalPages) {
+      setPreviewPageIdx(Math.max(0, totalPages - 1));
+    }
+  }, [previewPageIdx, totalPages]);
 
   if (!isOpen) return null;
 
@@ -175,7 +191,8 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${baseFileName}_cad_${paperSize.toLowerCase()}.svg`;
+    const pageSuffix = totalPages > 1 ? `_p${safePageIdx + 1}` : "";
+    link.download = `${baseFileName}_cad_${paperSize.toLowerCase()}${pageSuffix}.svg`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -189,13 +206,20 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Print / Save as PDF
+  // Print / Save as PDF (supports multi-page full-width continuation with off-sheet connectors)
   const handlePrintPdf = () => {
     const iframe = printFrameRef.current;
     if (!iframe) return;
 
     const frameDoc = iframe.contentDocument || iframe.contentWindow?.document;
     if (!frameDoc) return;
+
+    const pagesHtml = svgPages
+      .map(
+        (pageSvg, idx) =>
+          `<div class="print-page${idx === svgPages.length - 1 ? " print-page-last" : ""}">${pageSvg}</div>`
+      )
+      .join("\n");
 
     const htmlContent = `<!DOCTYPE html>
 <html>
@@ -211,19 +235,23 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
       html, body {
         margin: 0;
         padding: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
         background: #ffffff !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      .print-container {
+      .print-page {
         width: 100vw;
         height: 100vh;
         display: flex;
         align-items: center;
         justify-content: center;
+        page-break-after: always;
+        break-after: page;
+        overflow: hidden;
+      }
+      .print-page-last {
+        page-break-after: auto;
+        break-after: auto;
       }
       svg {
         width: 100%;
@@ -236,7 +264,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
       padding: 0;
       background: #ffffff;
     }
-    .print-container {
+    .print-page {
       width: 100vw;
       height: 100vh;
       display: flex;
@@ -251,9 +279,7 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
   </style>
 </head>
 <body>
-  <div class="print-container">
-    ${svgOutput}
-  </div>
+  ${pagesHtml}
   <script>
     window.onload = function() {
       setTimeout(function() {
@@ -474,9 +500,38 @@ export const ExportCadModal: React.FC<ExportCadModalProps> = ({ isOpen, onClose 
                 <Eye className="w-3.5 h-3.5" />
                 <span>{t.preview}</span>
               </span>
-              <span className="font-mono text-[10px] text-subtle-foreground uppercase">
-                {paperSize} {orientation} • ISO 7200
-              </span>
+              <div className="flex items-center gap-2">
+                {totalPages > 1 && (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      disabled={safePageIdx <= 0}
+                      onClick={() => setPreviewPageIdx((p) => Math.max(0, p - 1))}
+                      className="h-6 w-6"
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </Button>
+                    <span className="font-mono text-[10.5px] text-foreground tabular-nums px-1">
+                      {safePageIdx + 1} / {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      disabled={safePageIdx >= totalPages - 1}
+                      onClick={() => setPreviewPageIdx((p) => Math.min(totalPages - 1, p + 1))}
+                      className="h-6 w-6"
+                      aria-label="Next page"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                )}
+                <span className="font-mono text-[10px] text-subtle-foreground uppercase">
+                  {paperSize} {orientation} • ISO 7200
+                </span>
+              </div>
             </div>
 
             {/* Drawing Sheet Container with Soft Shadow */}

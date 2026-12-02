@@ -41,14 +41,14 @@ describe("getCircuitComponentSummary", () => {
     expect(summary).toEqual([["Thermal Overload", 1]]);
   });
 
-  it("groups coupled timer coil and delay contacts into 1 Timer", () => {
+  it("groups coupled timer coil and delay contacts into 1 Relay Timer", () => {
     const nodes: CircuitNode[] = [
       createMockNode({ componentId: "coilDelayOn", name: "On-Delay Relay Coil", category: "coils", tag: "-KT1" }),
       createMockNode({ componentId: "contactNO", name: "Contact NO", category: "auxiliaries", tag: "-KT1" }),
     ];
 
     const summary = getCircuitComponentSummary(nodes);
-    expect(summary).toEqual([["Timer", 1]]);
+    expect(summary).toEqual([["Relay Timer", 1]]);
   });
 
   it("excludes virtual routing points (junctionDot, text, arrows)", () => {
@@ -98,7 +98,7 @@ describe("getCircuitComponentSummary", () => {
     expect(summaryMap).toEqual({
       "Contactor": 1,
       "Thermal Overload": 1,
-      "Timer": 1,
+      "Relay Timer": 1,
       "Relay": 1,
       "MCB": 1,
       "Motor 3 Phase": 1,

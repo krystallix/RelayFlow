@@ -19,6 +19,8 @@ export interface BomVariantItem {
   tags: string[];
   items: BomVariantInstance[];
   warning?: string;
+  /** Optional Level-3 sub-category breakdown (e.g. "1 NO 1 NC", "2 NO" under "Relay 2 Contact") */
+  subVariants?: BomVariantItem[];
 }
 
 export interface BomCategoryGroup {
@@ -87,6 +89,14 @@ export function isTimerCoilNode(n: CircuitNode): boolean {
   );
 }
 
+export function isTimedContactNode(n: CircuitNode): boolean {
+  const cid = (n.componentId || "").toLowerCase();
+  return (
+    isAuxiliaryContactNode(n) &&
+    (cid.includes("delayon") || cid.includes("delayoff"))
+  );
+}
+
 export function isRelayCoilNode(n: CircuitNode): boolean {
   const cid = (n.componentId || "").toLowerCase();
   return (
@@ -129,7 +139,16 @@ export function getTimerSubtypeLabel(n: CircuitNode): string {
   if (cid === "coildelayoff") return "Off-Delay Timer";
   if (cid === "coildelayonoff") return "On-Off-Delay Timer";
   if (cid === "coilflasher") return "Flasher Timer";
-  return "Timer";
+  return "Relay Timer";
+}
+
+function getTimedContactSubtypeLabel(group: CircuitNode[]): string {
+  const hasOn = group.some((n) => (n.componentId || "").toLowerCase().includes("delayon"));
+  const hasOff = group.some((n) => (n.componentId || "").toLowerCase().includes("delayoff"));
+  if (hasOn && hasOff) return "On-Off-Delay Timer";
+  if (hasOn) return "On-Delay Timer";
+  if (hasOff) return "Off-Delay Timer";
+  return "Relay Timer";
 }
 
 export interface AuxContactCounts {
@@ -186,7 +205,7 @@ export function classifyDeviceType(cid: string, name: string, cat: string): stri
   const n = (name || "").toLowerCase();
 
   if (c.includes("overload")) return "Thermal Overload";
-  if (c === "coildelayon" || c === "coildelayoff" || c === "coildelayonoff" || c === "coilflasher") return "Timer";
+  if (c === "coildelayon" || c === "coildelayoff" || c === "coildelayonoff" || c === "coilflasher") return "Relay Timer";
   if (c.includes("solenoid")) return "Solenoid";
   if (c === "contactor1p" || c === "contactornc1p") {
     return "Auxiliary Contact (Untagged)";
@@ -262,14 +281,15 @@ function partitionNodesForBom(nodes: CircuitNode[]) {
 }
 
 /**
- * Generates structured BOM categories with expandable sub-variants for Relays, Contactors, and Timers.
+ * Generates structured BOM categories with expandable 3-level sub-categories for Relays, Relay Timers, and Contactors.
  * - Power Contactor: requires a power contactor block (category === "contactors") coupled with its coil (same tag).
- * - Relay: relay coil + auxiliary contacts sharing the same tag, grouped by contact count & NO/NC configuration.
- * - Timer: timer coil + timed/aux contacts sharing the same tag.
+ * - Relay: regular relay coil + auxiliary contacts sharing the same tag, grouped by contact count -> NO/NC configuration.
+ * - Relay Timer: timer coil (or timed delay contacts) + auxiliary contacts sharing the same tag, strictly separated from Relay.
  */
 export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
   const { coupledGroups, independentNodes } = partitionNodesForBom(nodes);
-  const categoryMap = new Map<string, { total: number; variantMap: Map<string, BomVariantItem> }>();
+  type VariantAccumulator = BomVariantItem & { subVariantMap?: Map<string, BomVariantItem> };
+  const categoryMap = new Map<string, { total: number; variantMap: Map<string, VariantAccumulator> }>();
 
   const addEntry = (
     type: string,
@@ -280,6 +300,12 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
       tag?: string;
       comment?: string | null;
       nodeId?: string | number;
+      warning?: string;
+    },
+    subVariant?: {
+      key: string;
+      label: string;
+      description: string;
       warning?: string;
     }
   ) => {
@@ -299,7 +325,7 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
             }
           : null;
 
-      const existing = entry.variantMap.get(variant.key);
+      let existing = entry.variantMap.get(variant.key);
       if (existing) {
         existing.quantity += 1;
         if (variant.tag && variant.tag !== "-" && !existing.tags.includes(variant.tag)) {
@@ -309,15 +335,43 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
           existing.items.push(instance);
         }
       } else {
-        entry.variantMap.set(variant.key, {
+        existing = {
           key: variant.key,
           label: variant.label,
           description: variant.description,
           quantity: 1,
           tags: variant.tag && variant.tag !== "-" ? [variant.tag] : [],
           items: instance ? [instance] : [],
-          warning: variant.warning,
-        });
+          warning: subVariant ? undefined : variant.warning,
+          subVariantMap: subVariant ? new Map() : undefined,
+        };
+        entry.variantMap.set(variant.key, existing);
+      }
+
+      if (subVariant) {
+        if (!existing.subVariantMap) {
+          existing.subVariantMap = new Map();
+        }
+        const existingSub = existing.subVariantMap.get(subVariant.key);
+        if (existingSub) {
+          existingSub.quantity += 1;
+          if (variant.tag && variant.tag !== "-" && !existingSub.tags.includes(variant.tag)) {
+            existingSub.tags.push(variant.tag);
+          }
+          if (instance) {
+            existingSub.items.push(instance);
+          }
+        } else {
+          existing.subVariantMap.set(subVariant.key, {
+            key: subVariant.key,
+            label: subVariant.label,
+            description: subVariant.description,
+            quantity: 1,
+            tags: variant.tag && variant.tag !== "-" ? [variant.tag] : [],
+            items: instance ? [instance] : [],
+            warning: subVariant.warning ?? variant.warning,
+          });
+        }
       }
     }
   };
@@ -325,6 +379,7 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
   for (const [tag, group] of coupledGroups.entries()) {
     const hasOverload = group.some(isOverloadNode);
     const timerNode = group.find(isTimerCoilNode);
+    const hasTimedContact = group.some(isTimedContactNode);
     const powerContactorNodes = group.filter(isPowerContactorNode);
     const hasPowerContactor = powerContactorNodes.length > 0;
     const hasCoil = group.some((n) => isRelayCoilNode(n) || isTimerCoilNode(n));
@@ -343,56 +398,106 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         comment: groupComment,
         nodeId: primaryNodeId,
       });
-    } else if (timerNode) {
-      const subtype = getTimerSubtypeLabel(timerNode);
-      const label =
-        auxCounts.totalContacts > 0
-          ? `${subtype} ${auxCounts.totalContacts} Contact`
-          : `${subtype} (Coil Only)`;
-      const desc = auxDesc || "No auxiliary contacts";
-      addEntry("Timer", {
-        key: `timer|${subtype}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}`,
-        label,
-        description: desc,
-        tag,
-        comment: groupComment,
-        nodeId: primaryNodeId,
-      });
     } else if (hasPowerContactor) {
       const poles = getHighestContactorPoles(powerContactorNodes);
-      const label =
-        auxCounts.totalContacts > 0
-          ? `Contactor ${poles} + ${auxCounts.totalContacts} Aux`
-          : `Contactor ${poles}`;
-      const descParts = [`${poles} Main`];
-      if (auxDesc) descParts.push(auxDesc);
       const warning = !hasCoil ? "Missing Coil" : undefined;
-      addEntry("Contactor", {
-        key: `contactor|${poles}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}|${hasCoil ? "1" : "0"}`,
-        label,
-        description: descParts.join(" · "),
-        tag,
-        comment: groupComment,
-        nodeId: primaryNodeId,
-        warning,
-      });
+      if (auxCounts.totalContacts > 0) {
+        const descParts = [`${poles} Main`];
+        if (auxDesc) descParts.push(auxDesc);
+        addEntry(
+          "Contactor",
+          {
+            key: `contactor|${poles}|aux:${auxCounts.totalContacts}`,
+            label: `Contactor ${poles} + ${auxCounts.totalContacts} Aux`,
+            description: `${poles} Main · ${auxCounts.totalContacts} Aux`,
+            tag,
+            comment: groupComment,
+            nodeId: primaryNodeId,
+          },
+          {
+            key: `contactor|${poles}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}|${hasCoil ? "1" : "0"}`,
+            label: auxDesc,
+            description: descParts.join(" · "),
+            warning,
+          }
+        );
+      } else {
+        addEntry("Contactor", {
+          key: `contactor|${poles}|0|0|0|${hasCoil ? "1" : "0"}`,
+          label: `Contactor ${poles}`,
+          description: `${poles} Main`,
+          tag,
+          comment: groupComment,
+          nodeId: primaryNodeId,
+          warning,
+        });
+      }
+    } else if (timerNode || hasTimedContact) {
+      const subtype = timerNode ? getTimerSubtypeLabel(timerNode) : getTimedContactSubtypeLabel(group);
+      const hasTimerCoil = Boolean(timerNode);
+      const warning = !hasTimerCoil ? "Missing Coil" : undefined;
+
+      if (auxCounts.totalContacts > 0) {
+        addEntry(
+          "Relay Timer",
+          {
+            key: `timer|${subtype}|contacts:${auxCounts.totalContacts}`,
+            label: `${subtype} ${auxCounts.totalContacts} Contact`,
+            description: `${subtype} · ${auxCounts.totalContacts} Contact`,
+            tag,
+            comment: groupComment,
+            nodeId: primaryNodeId,
+          },
+          {
+            key: `timer|${subtype}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}|${hasTimerCoil ? "1" : "0"}`,
+            label: auxDesc,
+            description: auxDesc,
+            warning,
+          }
+        );
+      } else {
+        addEntry("Relay Timer", {
+          key: `timer|${subtype}|0|0|0`,
+          label: `${subtype} (Coil Only)`,
+          description: "No auxiliary contacts",
+          tag,
+          comment: groupComment,
+          nodeId: primaryNodeId,
+        });
+      }
     } else {
-      // Relay (coil + auxiliary contacts sharing the same tag)
-      const label =
-        auxCounts.totalContacts > 0
-          ? `Relay ${auxCounts.totalContacts} Contact`
-          : "Relay (Coil Only)";
-      const desc = auxDesc || "Coil only (0 Aux)";
+      // Regular Relay (coil + auxiliary contacts sharing the same tag)
       const warning = !hasCoil ? "Missing Coil" : undefined;
-      addEntry("Relay", {
-        key: `relay|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}|${hasCoil ? "1" : "0"}`,
-        label,
-        description: desc,
-        tag,
-        comment: groupComment,
-        nodeId: primaryNodeId,
-        warning,
-      });
+
+      if (auxCounts.totalContacts > 0) {
+        addEntry(
+          "Relay",
+          {
+            key: `relay|contacts:${auxCounts.totalContacts}`,
+            label: `Relay ${auxCounts.totalContacts} Contact`,
+            description: `${auxCounts.totalContacts} Contact`,
+            tag,
+            comment: groupComment,
+            nodeId: primaryNodeId,
+          },
+          {
+            key: `relay|${auxCounts.totalContacts}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}|${hasCoil ? "1" : "0"}`,
+            label: auxDesc,
+            description: auxDesc,
+            warning,
+          }
+        );
+      } else {
+        addEntry("Relay", {
+          key: `relay|0|0|0|${hasCoil ? "1" : "0"}`,
+          label: "Relay (Coil Only)",
+          description: "Coil only (0 Aux)",
+          tag,
+          comment: groupComment,
+          nodeId: primaryNodeId,
+          warning,
+        });
+      }
     }
   }
 
@@ -421,9 +526,9 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         comment: nodeComment,
         nodeId: n.id,
       });
-    } else if (type === "Timer") {
+    } else if (type === "Relay Timer") {
       const subtype = getTimerSubtypeLabel(n);
-      addEntry("Timer", {
+      addEntry("Relay Timer", {
         key: `timer|${subtype}|0|0|0`,
         label: `${subtype} (Coil Only)`,
         description: "No auxiliary contacts",
@@ -447,7 +552,16 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
   return Array.from(categoryMap.entries()).map(([type, data]) => ({
     type,
     total: data.total,
-    variants: Array.from(data.variantMap.values()).sort((a, b) => b.quantity - a.quantity || a.label.localeCompare(b.label)),
+    variants: Array.from(data.variantMap.values())
+      .map(({ subVariantMap, ...variant }) => ({
+        ...variant,
+        subVariants: subVariantMap
+          ? Array.from(subVariantMap.values()).sort(
+              (a, b) => b.quantity - a.quantity || a.label.localeCompare(b.label)
+            )
+          : undefined,
+      }))
+      .sort((a, b) => b.quantity - a.quantity || a.label.localeCompare(b.label)),
   }));
 }
 
@@ -470,6 +584,7 @@ export function getDetailedHardwareList(nodes: CircuitNode[]): DetailedHardwareI
   for (const [tag, group] of coupledGroups.entries()) {
     const hasOverload = group.some(isOverloadNode);
     const timerNode = group.find(isTimerCoilNode);
+    const hasTimedContact = group.some(isTimedContactNode);
     const powerContactorNodes = group.filter(isPowerContactorNode);
     const hasPowerContactor = powerContactorNodes.length > 0;
     const hasCoil = group.some((n) => isRelayCoilNode(n) || isTimerCoilNode(n));
@@ -483,14 +598,14 @@ export function getDetailedHardwareList(nodes: CircuitNode[]): DetailedHardwareI
     if (hasOverload) {
       type = "Thermal Overload";
       category = "protections";
-    } else if (timerNode) {
-      type = "Timer";
-      category = "coils";
     } else if (hasPowerContactor) {
       const poles = getHighestContactorPoles(powerContactorNodes);
       type = "Contactor";
       category = "contactors";
       contactSummary = [`${poles} Main`, auxDesc, !hasCoil ? "Missing Coil" : ""].filter(Boolean).join(" · ");
+    } else if (timerNode || hasTimedContact) {
+      type = "Relay Timer";
+      category = "coils";
     } else {
       type = "Relay";
       category = "coils";

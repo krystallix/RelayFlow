@@ -47,6 +47,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedBom, setCopiedBom] = useState(false);
   const [collapsedBomTypes, setCollapsedBomTypes] = useState<Set<string>>(() => new Set());
+  const [collapsedBomSubCategories, setCollapsedBomSubCategories] = useState<Set<string>>(() => new Set());
   const [expandedTelemetryCategories, setExpandedTelemetryCategories] = useState<Set<string>>(() => new Set());
 
   const toggleBomType = (type: string) => {
@@ -54,6 +55,15 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
       const next = new Set(prev);
       if (next.has(type)) next.delete(type);
       else next.add(type);
+      return next;
+    });
+  };
+
+  const toggleBomSubCategory = (key: string) => {
+    setCollapsedBomSubCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   };
@@ -375,61 +385,155 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                         </div>
                       </button>
 
-                      {/* Expanded Sub-Variants Dropdown */}
+                      {/* Expanded Sub-Categories (Level 2 & Level 3) */}
                       {isExpanded && (
-                        <div className="mt-0.5 mb-1.5 ml-4 pl-2.5 border-l border-zinc-200 dark:border-white/15 space-y-1.5">
-                          {group.variants.map((variant) => (
-                            <div
-                              key={variant.key}
-                              className="py-1.5 px-2 rounded-md bg-zinc-50 dark:bg-white/[0.04] border border-zinc-100 dark:border-white/10"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-[11.5px] text-zinc-800 dark:text-zinc-200 truncate">
-                                  {variant.label}
-                                </span>
-                                <span className="font-mono text-[11px] font-bold text-zinc-900 dark:text-zinc-200 shrink-0">
-                                  ×{variant.quantity}
-                                </span>
-                              </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-zinc-500">
-                                {variant.description && variant.description !== variant.label && (
-                                  <span>{variant.description}</span>
-                                )}
-                                {variant.warning && (
-                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-600">
-                                    <AlertTriangle className="w-2.5 h-2.5" />
-                                    {variant.warning}
-                                  </span>
-                                )}
-                              </div>
-                              {variant.items.length > 0 && (
-                                <ol className="mt-1.5 space-y-0.5 border-t border-zinc-200/70 dark:border-white/10 pt-1.5">
-                                  {variant.items.map((inst, idx) => {
-                                    const formatted = inst.comment
-                                      ? `${inst.tag} (${inst.comment})`
-                                      : inst.tag;
-                                    return (
-                                      <li key={`${variant.key}-${inst.tag}-${idx}`}>
-                                        <button
-                                          type="button"
-                                          onClick={() => inst.nodeId !== undefined && onLocateNode?.(inst.nodeId)}
-                                          className="w-full text-left flex items-baseline gap-1.5 py-0.5 px-1 -mx-1 rounded hover:bg-zinc-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                                          title={locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas"}
+                        <div className="mt-0.5 mb-1.5 ml-4 pl-2.5 border-l border-border space-y-1.5">
+                          {group.variants.map((variant) => {
+                            const hasSubVariants = Boolean(variant.subVariants && variant.subVariants.length > 0);
+                            const isSubExpanded = hasSubVariants && !collapsedBomSubCategories.has(variant.key);
+
+                            if (hasSubVariants && variant.subVariants) {
+                              return (
+                                <div key={variant.key} className="space-y-1">
+                                  {/* Level 2: Sub-Category Header (e.g. Relay 2 Contact : 3) */}
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleBomSubCategory(variant.key)}
+                                    className="w-full flex items-center justify-between py-1.5 px-2 rounded-md hover:bg-muted transition-colors text-left cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      {isSubExpanded ? (
+                                        <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
+                                      ) : (
+                                        <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />
+                                      )}
+                                      <span className="font-semibold text-[11.5px] text-foreground truncate">
+                                        {variant.label}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 font-mono text-[11px] shrink-0 ml-2">
+                                      <span className="text-muted-foreground">:</span>
+                                      <strong className="text-foreground font-bold">{variant.quantity}</strong>
+                                    </div>
+                                  </button>
+
+                                  {/* Level 3: Contact Configuration Sub-Categories (e.g. 1 NO 1 NC, 2 NO) */}
+                                  {isSubExpanded && (
+                                    <div className="ml-3 pl-2.5 border-l border-border space-y-1.5 pb-0.5">
+                                      {variant.subVariants.map((sub) => (
+                                        <div
+                                          key={sub.key}
+                                          className="py-1.5 px-2 rounded-md bg-muted border border-border"
                                         >
-                                          <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500 tabular-nums w-4 shrink-0 text-right">
-                                            {idx + 1}.
-                                          </span>
-                                          <span className="font-mono text-[11px] font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                                            {formatted}
-                                          </span>
-                                        </button>
-                                      </li>
-                                    );
-                                  })}
-                                </ol>
-                              )}
-                            </div>
-                          ))}
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span className="font-semibold text-[11px] text-foreground truncate">
+                                              {sub.label}
+                                            </span>
+                                            <span className="font-mono text-[11px] font-bold text-foreground shrink-0">
+                                              ×{sub.quantity}
+                                            </span>
+                                          </div>
+                                          {((sub.description && sub.description !== sub.label) || sub.warning) && (
+                                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-muted-foreground">
+                                              {sub.description && sub.description !== sub.label && (
+                                                <span>{sub.description}</span>
+                                              )}
+                                              {sub.warning && (
+                                                <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-accent-foreground">
+                                                  <AlertTriangle className="w-2.5 h-2.5" />
+                                                  {sub.warning}
+                                                </span>
+                                              )}
+                                            </div>
+                                          )}
+                                          {sub.items.length > 0 && (
+                                            <ol className="mt-1.5 space-y-0.5 border-t border-border pt-1.5">
+                                              {sub.items.map((inst, idx) => {
+                                                const formatted = inst.comment
+                                                  ? `${inst.tag} (${inst.comment})`
+                                                  : inst.tag;
+                                                return (
+                                                  <li key={`${sub.key}-${inst.tag}-${idx}`}>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => inst.nodeId !== undefined && onLocateNode?.(inst.nodeId)}
+                                                      className="w-full text-left flex items-baseline gap-1.5 py-0.5 px-1 -mx-1 rounded hover:bg-secondary transition-colors cursor-pointer"
+                                                      title={locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas"}
+                                                    >
+                                                      <span className="font-mono text-[10px] text-subtle-foreground tabular-nums w-4 shrink-0 text-right">
+                                                        {idx + 1}.
+                                                      </span>
+                                                      <span className="font-mono text-[11px] font-bold text-foreground truncate">
+                                                        {formatted}
+                                                      </span>
+                                                    </button>
+                                                  </li>
+                                                );
+                                              })}
+                                            </ol>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            /* Leaf Level 2 Card (no nested contact configuration) */
+                            return (
+                              <div
+                                key={variant.key}
+                                className="py-1.5 px-2 rounded-md bg-muted border border-border"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-[11.5px] text-foreground truncate">
+                                    {variant.label}
+                                  </span>
+                                  <span className="font-mono text-[11px] font-bold text-foreground shrink-0">
+                                    ×{variant.quantity}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-muted-foreground">
+                                  {variant.description && variant.description !== variant.label && (
+                                    <span>{variant.description}</span>
+                                  )}
+                                  {variant.warning && (
+                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-accent-foreground">
+                                      <AlertTriangle className="w-2.5 h-2.5" />
+                                      {variant.warning}
+                                    </span>
+                                  )}
+                                </div>
+                                {variant.items.length > 0 && (
+                                  <ol className="mt-1.5 space-y-0.5 border-t border-border pt-1.5">
+                                    {variant.items.map((inst, idx) => {
+                                      const formatted = inst.comment
+                                        ? `${inst.tag} (${inst.comment})`
+                                        : inst.tag;
+                                      return (
+                                        <li key={`${variant.key}-${inst.tag}-${idx}`}>
+                                          <button
+                                            type="button"
+                                            onClick={() => inst.nodeId !== undefined && onLocateNode?.(inst.nodeId)}
+                                            className="w-full text-left flex items-baseline gap-1.5 py-0.5 px-1 -mx-1 rounded hover:bg-secondary transition-colors cursor-pointer"
+                                            title={locale === "id" ? "Klik untuk menuju komponen di kanvas" : "Click to locate on canvas"}
+                                          >
+                                            <span className="font-mono text-[10px] text-subtle-foreground tabular-nums w-4 shrink-0 text-right">
+                                              {idx + 1}.
+                                            </span>
+                                            <span className="font-mono text-[11px] font-bold text-foreground truncate">
+                                              {formatted}
+                                            </span>
+                                          </button>
+                                        </li>
+                                      );
+                                    })}
+                                  </ol>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
