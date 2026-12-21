@@ -490,6 +490,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     if (Date.now() - touchStateRef.current.lastTouchTimestamp < 500) return;
 
     if (contextMenu) setContextMenu(null);
+    if (popoverEditingNodeId) setPopoverEditingNodeId(null);
     if (editingCommentNodeId) {
       if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
@@ -698,6 +699,9 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     // Ignore synthetic mouse events fired right after touch interactions on mobile
     if (Date.now() - touchStateRef.current.lastTouchTimestamp < 500) return;
 
+    if (popoverEditingNodeId && popoverEditingNodeId !== nodeId) {
+      setPopoverEditingNodeId(null);
+    }
     if (editingCommentNodeId && editingCommentNodeId !== nodeId) {
       if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
@@ -708,7 +712,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     }
     if (e.button !== 0) return;
     startDraggingNode(nodeId, e.clientX, e.clientY, e.shiftKey || mobileSelectMode);
-  }, [startDraggingNode, editingCommentNodeId, mobileSelectMode]);
+  }, [startDraggingNode, editingCommentNodeId, popoverEditingNodeId, mobileSelectMode]);
 
   // Node Touch Start (mobile node touch & drag)
   const handleNodeTouchStart = useCallback((nodeId: string | number, e: React.TouchEvent) => {
@@ -1457,6 +1461,15 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     setInitialCommentChar(null);
   }, []);
 
+  const handleNodeDoubleClick = useCallback((nodeId: string | number) => {
+    const state = useCircuitStore.getState();
+    if (state.isSimulating || state.isReadOnlyViewer) return;
+    state.selectNode(nodeId);
+    setEditingCommentNodeId(null);
+    setInitialCommentChar(null);
+    setPopoverEditingNodeId(nodeId);
+  }, []);
+
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1921,7 +1934,8 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     : 0;
 
   const containerHeight = containerRef.current?.clientHeight || 800;
-  const isNearBottom = screenNodeBottomY > containerHeight - 135;
+  const bottomThreshold = selectedNode && popoverEditingNodeId === selectedNode.id ? 280 : 135;
+  const isNearBottom = screenNodeBottomY > containerHeight - bottomThreshold;
   const popoverY = isNearBottom ? screenNodeTopY - 38 : screenNodeBottomY + 26;
   const placement = isNearBottom ? "top" : "bottom";
 
@@ -2005,34 +2019,58 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
       }`}
       style={{
         touchAction: "none",
-        // Continuous fine mesh grid lines with low opacity (Engineering CAD style) - only shown in infinite canvas mode
-        backgroundImage: !pageViewEnabled && showGrid
-          ? [
-              ...(showMajorGrid
-                ? [
-                    `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.11)" : "rgba(0, 0, 0, 0.105)"} 1.5px, transparent 1.5px)`,
-                    `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.11)" : "rgba(0, 0, 0, 0.105)"} 1.5px, transparent 1.5px)`,
-                  ]
-                : []),
-              `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.065)" : "rgba(0, 0, 0, 0.065)"} 1px, transparent 1px)`,
-              `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.065)" : "rgba(0, 0, 0, 0.065)"} 1px, transparent 1px)`,
-              ...(showSubGrid
-                ? [
-                    `linear-gradient(to right, ${isDark ? "rgba(255, 255, 255, 0.042)" : "rgba(0, 0, 0, 0.045)"} 1px, transparent 1px)`,
-                    `linear-gradient(to bottom, ${isDark ? "rgba(255, 255, 255, 0.042)" : "rgba(0, 0, 0, 0.045)"} 1px, transparent 1px)`,
-                  ]
-                : []),
-            ].join(", ")
-          : "none",
-        backgroundSize: [
-          ...(showMajorGrid ? [`${90 * zoomScale}px ${90 * zoomScale}px`, `${90 * zoomScale}px ${90 * zoomScale}px`] : []),
-          `${30 * zoomScale}px ${30 * zoomScale}px`,
-          `${30 * zoomScale}px ${30 * zoomScale}px`,
-          ...(showSubGrid ? [`${15 * zoomScale}px ${15 * zoomScale}px`, `${15 * zoomScale}px ${15 * zoomScale}px`] : []),
-        ].join(", "),
-        backgroundPosition: `${panOffset.x}px ${panOffset.y}px`,
       }}
     >
+      {/* Crisp Non-Scaling SVG Grid Layer (Infinite Canvas Mode) — locked to exact world-space pan/zoom matrix */}
+      {!pageViewEnabled && showGrid && (
+        <svg
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        >
+          <defs>
+            <pattern
+              id="infinite-canvas-grid"
+              width="90"
+              height="90"
+              patternUnits="userSpaceOnUse"
+              patternTransform={`translate(${panOffset.x}, ${panOffset.y}) scale(${zoomScale})`}
+            >
+              {showSubGrid && (
+                <path
+                  d="M 15 0 L 15 90 M 45 0 L 45 90 M 75 0 L 75 90 M 0 15 L 90 15 M 0 45 L 90 45 M 0 75 L 90 75"
+                  fill="none"
+                  stroke={isDark ? "rgba(255, 255, 255, 0.042)" : "rgba(0, 0, 0, 0.045)"}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+              <path
+                d="M 30 0 L 30 90 M 60 0 L 60 90 M 0 30 L 90 30 M 0 60 L 90 60"
+                fill="none"
+                stroke={isDark ? "rgba(255, 255, 255, 0.065)" : "rgba(0, 0, 0, 0.065)"}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d="M 90 0 L 0 0 0 90"
+                fill="none"
+                stroke={
+                  showMajorGrid
+                    ? isDark
+                      ? "rgba(255, 255, 255, 0.11)"
+                      : "rgba(0, 0, 0, 0.105)"
+                    : isDark
+                    ? "rgba(255, 255, 255, 0.065)"
+                    : "rgba(0, 0, 0, 0.065)"
+                }
+                strokeWidth={showMajorGrid ? 1.5 : 1}
+                vectorEffect="non-scaling-stroke"
+              />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#infinite-canvas-grid)" />
+        </svg>
+      )}
       {/* Short Circuit Warning Floating Banner */}
       {shortCircuit && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-white border border-zinc-200 text-black px-4 py-2.5 rounded-2xl shadow-2xl animate-bounce">
@@ -2287,6 +2325,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
               initialCommentChar={editingCommentNodeId === node.id ? initialCommentChar : null}
               onStartEditComment={handleStartEditComment}
               onEndEditComment={handleEndEditComment}
+              onNodeDoubleClick={handleNodeDoubleClick}
               onPortMouseDown={handlePortMouseDown}
               onNodeMouseDown={handleNodeMouseDown}
               onNodeTouchStart={handleNodeTouchStart}

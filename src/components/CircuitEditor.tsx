@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { TopNavbar } from "@/components/layout/TopNavbar";
 import { SubToolbar } from "@/components/layout/SubToolbar";
 import { StatusFooter } from "@/components/layout/StatusFooter";
@@ -19,17 +19,29 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { ProjectsService } from "@/lib/projectsService";
 import { AlertTriangle, Plus, ArrowLeft } from "lucide-react";
 import { TooltipProvider } from "@/components/ui";
+import {
+  DEFAULT_CANVAS_VIEWPORT,
+  loadSavedViewport,
+  saveViewport,
+} from "@/utils/viewportPersistence";
 
 interface CircuitEditorProps {
   viewerProjectId?: string;
 }
 
 export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId }) => {
-  const [zoomScale, setZoomScale] = useState(0.85);
-  const [panOffset, setPanOffset] = useState({ x: 100, y: 15 });
-  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const initialViewportRef = useRef(
+    viewerProjectId ? DEFAULT_CANVAS_VIEWPORT : loadSavedViewport()
+  );
+  const [zoomScale, setZoomScale] = useState(initialViewportRef.current.zoomScale);
+  const [panOffset, setPanOffset] = useState(initialViewportRef.current.panOffset);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(
+    () => !viewerProjectId && typeof window !== "undefined" && window.innerWidth >= 768
+  );
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
-  const [showMiniMap, setShowMiniMap] = useState(false);
+  const [showMiniMap, setShowMiniMap] = useState(
+    () => typeof window !== "undefined" && window.innerWidth >= 768
+  );
   const [probeActive, setProbeActive] = useState(false);
   const [isCanvasSearchOpen, setIsCanvasSearchOpen] = useState(false);
   const [canvasSearchFocusTrigger, setCanvasSearchFocusTrigger] = useState(0);
@@ -37,11 +49,29 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
   const [loadingViewerProject, setLoadingViewerProject] = useState(Boolean(viewerProjectId));
   const [projectNotFound, setProjectNotFound] = useState(false);
 
+  // Persist viewport (panOffset & zoomScale) in localStorage so refresh restores exact canvas position
+  const latestViewportRef = useRef({ zoomScale, panOffset });
+  latestViewportRef.current = { zoomScale, panOffset };
+
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth >= 768) {
-      setShowMiniMap(true);
-    }
-  }, []);
+    if (viewerProjectId) return;
+    const timer = window.setTimeout(() => {
+      saveViewport({ zoomScale, panOffset });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [viewerProjectId, zoomScale, panOffset]);
+
+  useEffect(() => {
+    if (viewerProjectId) return;
+    const handleBeforeUnload = () => {
+      saveViewport(latestViewportRef.current);
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      saveViewport(latestViewportRef.current);
+    };
+  }, [viewerProjectId]);
 
   const theme = useCircuitStore((state) => state.theme);
   const isReadOnlyViewer = useCircuitStore((state) => state.isReadOnlyViewer);
@@ -54,6 +84,23 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
   const setProjectTitle = useCircuitStore((state) => state.setProjectTitle);
   const initAuth = useAuthStore((state) => state.initAuth);
   const isDark = theme === "dark";
+
+  // Hydrate local workspace synchronously before first paint to prevent grid/canvas re-render & layout shift on refresh
+  useLayoutEffect(() => {
+    if (viewerProjectId) return;
+    hydrateFromLocalStorage();
+    setCurrentProjectOwnerId(null);
+    setIsReadOnlyViewer(false);
+    if (!hasSeenCurrentChangelog()) {
+      setIsChangelogOpen(true);
+      markCurrentChangelogSeen();
+    }
+  }, [
+    viewerProjectId,
+    hydrateFromLocalStorage,
+    setCurrentProjectOwnerId,
+    setIsReadOnlyViewer,
+  ]);
 
   useEffect(() => {
     initAuth();
@@ -93,21 +140,9 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
         .finally(() => {
           setLoadingViewerProject(false);
         });
-    } else {
-      hydrateFromLocalStorage();
-      setCurrentProjectOwnerId(null);
-      setIsReadOnlyViewer(false);
-      if (typeof window !== "undefined" && window.innerWidth >= 768) {
-        setIsPaletteOpen(true);
-      }
-      if (!hasSeenCurrentChangelog()) {
-        setIsChangelogOpen(true);
-        markCurrentChangelogSeen();
-      }
     }
   }, [
     viewerProjectId,
-    hydrateFromLocalStorage,
     initAuth,
     loadProject,
     setCloudProjectId,

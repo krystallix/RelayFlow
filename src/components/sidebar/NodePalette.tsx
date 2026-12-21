@@ -40,24 +40,23 @@ export const NodePalette: React.FC<NodePaletteProps> = ({
     __recent__: true,
   });
   const [hoveredComp, setHoveredComp] = useState<{ comp: any; rect: DOMRect } | null>(null);
-  const [paletteWidth, setPaletteWidth] = useState<number>(264);
+  const [paletteWidth, setPaletteWidth] = useState<number>(() => {
+    if (typeof window === "undefined") return 264;
+    try {
+      const saved = Number(window.localStorage.getItem("relayflow_palette_width"));
+      if (saved >= 180 && saved <= 460) {
+        return saved;
+      }
+    } catch {}
+    return 264;
+  });
   const [isResizing, setIsResizing] = useState(false);
-  const widthRef = React.useRef(264);
+  const widthRef = React.useRef(paletteWidth);
   const dragRef = React.useRef<{ startX: number; startWidth: number; moved: boolean } | null>(null);
 
   React.useEffect(() => {
     widthRef.current = paletteWidth;
   }, [paletteWidth]);
-
-  React.useEffect(() => {
-    try {
-      const saved = Number(window.localStorage.getItem("relayflow_palette_width"));
-      if (saved >= 180 && saved <= 460) {
-        setPaletteWidth(saved);
-        widthRef.current = saved;
-      }
-    } catch {}
-  }, []);
 
   const handleResizeStart = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault();

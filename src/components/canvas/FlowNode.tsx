@@ -19,6 +19,7 @@ interface FlowNodeProps {
   initialCommentChar?: string | null;
   onStartEditComment?: (nodeId: string | number) => void;
   onEndEditComment?: () => void;
+  onNodeDoubleClick?: (nodeId: string | number) => void;
   onPortMouseDown: (nodeId: string | number, portId: number, portPos: { x: number; y: number }, e: React.MouseEvent | React.TouchEvent) => void;
   onNodeMouseDown: (nodeId: string | number, e: React.MouseEvent) => void;
   onNodeTouchStart?: (nodeId: string | number, e: React.TouchEvent) => void;
@@ -70,6 +71,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
   initialCommentChar = null,
   onStartEditComment,
   onEndEditComment,
+  onNodeDoubleClick,
   onPortMouseDown,
   onNodeMouseDown,
   onNodeTouchStart,
@@ -368,9 +370,13 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
       onTouchEnd={handleTouchEnd}
       onClick={handleClick}
       onDoubleClick={(e) => {
-        if (!isSimulating && !isReadOnlyViewer && isTextSymbol) {
+        if (!isSimulating && !isReadOnlyViewer) {
           e.stopPropagation();
-          onStartEditComment?.(node.id);
+          if (isTextSymbol) {
+            onStartEditComment?.(node.id);
+          } else {
+            onNodeDoubleClick?.(node.id);
+          }
         }
       }}
       onContextMenu={(e) => {
@@ -519,7 +525,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
               style={{ fontSize: `${typeof commentTextSize === "number" ? commentTextSize : 13}px` }}
               onDoubleClick={(e) => {
                 e.stopPropagation();
-                if (!isSimulating && onStartEditComment) {
+                if (!isSimulating && !isReadOnlyViewer && onStartEditComment) {
                   onStartEditComment(node.id);
                 }
               }}
