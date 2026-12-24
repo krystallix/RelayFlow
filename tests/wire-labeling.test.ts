@@ -200,4 +200,62 @@ describe("WireNetResolver — Industrial Equipotential Wire Numbering", () => {
     expect(positions[1].y).toBeCloseTo(202, 1);
     expect(positions[1].orientation).toBe("vertical");
   });
+
+  it("should exclude specified label numbers when renumberAll is called (e.g. [1, 2, 3] starts at 4)", () => {
+    const wires: CircuitWire[] = [
+      {
+        id: "w1",
+        fromNodeId: "n1",
+        fromPortId: 0,
+        toNodeId: "n2",
+        toPortId: 0,
+        label: "1",
+        margins: { start: 0, center: 0, end: 0 },
+      },
+      {
+        id: "w2",
+        fromNodeId: "n3",
+        fromPortId: 0,
+        toNodeId: "n4",
+        toPortId: 0,
+        label: "2",
+        margins: { start: 0, center: 0, end: 0 },
+      },
+      {
+        id: "w3",
+        fromNodeId: "n5",
+        fromPortId: 0,
+        toNodeId: "n6",
+        toPortId: 0,
+        label: "3",
+        margins: { start: 0, center: 0, end: 0 },
+      },
+    ];
+
+    const nodes: CircuitNode[] = [
+      { id: "n1", name: "L1", category: "loads", componentId: "lamp", position: { x: 100, y: 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "n2", name: "L2", category: "loads", componentId: "lamp", position: { x: 100, y: 200 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "n3", name: "L3", category: "loads", componentId: "lamp", position: { x: 100, y: 300 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "n4", name: "L4", category: "loads", componentId: "lamp", position: { x: 100, y: 400 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "n5", name: "L5", category: "loads", componentId: "lamp", position: { x: 100, y: 500 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "n6", name: "L6", category: "loads", componentId: "lamp", position: { x: 100, y: 600 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+    ];
+
+    const renumbered = WireNetResolver.renumberAll(wires, nodes, [1, 2, 3]);
+    expect(renumbered[0].label).toBe("4");
+    expect(renumbered[1].label).toBe("5");
+    expect(renumbered[2].label).toBe("6");
+
+    const renumberedMiddleGap = WireNetResolver.renumberAll(wires, nodes, [2]);
+    expect(renumberedMiddleGap[0].label).toBe("1");
+    expect(renumberedMiddleGap[1].label).toBe("3");
+    expect(renumberedMiddleGap[2].label).toBe("4");
+  });
+
+  it("should parse excluded wire numbers string into a sorted positive integer array", () => {
+    expect(WireNetResolver.parseExcludedNumbers("1, 2, 3")).toEqual([1, 2, 3]);
+    expect(WireNetResolver.parseExcludedNumbers("[1,2,3]")).toEqual([1, 2, 3]);
+    expect(WireNetResolver.parseExcludedNumbers("5, 1, 3, 1, 0, -2, abc")).toEqual([1, 3, 5]);
+    expect(WireNetResolver.parseExcludedNumbers("")).toEqual([]);
+  });
 });

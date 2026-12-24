@@ -25,6 +25,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui";
+import { RenumberWiresModal } from "@/components/modals/RenumberWiresModal";
 
 interface SubToolbarProps {
   onAutoLayout?: () => void;
@@ -93,7 +94,6 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
     autoLayout,
     showWireLabels,
     toggleWireLabels,
-    renumberWires,
     theme,
     locale,
     nodes,
@@ -108,6 +108,7 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
   } = useCircuitStore();
 
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [showRenumberModal, setShowRenumberModal] = useState(false);
 
   const isDark = theme === "dark";
   const t = getTranslation(locale).subtoolbar;
@@ -235,7 +236,7 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
 
           {!isReadOnlyViewer && (
             <TooltipButton
-              onClick={renumberWires}
+              onClick={() => setShowRenumberModal(true)}
               tooltip={t.renumberTooltip}
               isDark={isDark}
             >
@@ -333,7 +334,7 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
               <DropdownItem
                 icon={<GitCommit className="w-4 h-4" />}
                 onClick={() => {
-                  renumberWires();
+                  setShowRenumberModal(true);
                   setMobileMoreOpen(false);
                 }}
               >
@@ -366,6 +367,10 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
           </Dropdown>
         </div>
       </div>
+      <RenumberWiresModal
+        isOpen={showRenumberModal}
+        onClose={() => setShowRenumberModal(false)}
+      />
     </div>
   );
 };

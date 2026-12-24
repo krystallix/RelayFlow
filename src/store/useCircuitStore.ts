@@ -346,7 +346,7 @@ interface CircuitStoreState {
   updateWireTapPoint: (wireId: string | number, tapPoint: { x: number; y: number }, commit?: boolean) => void;
   updateWireLabel: (wireId: string | number, label: string | null) => void;
   toggleWireLabels: () => void;
-  renumberWires: () => void;
+  renumberWires: (excludedNumbers?: number[]) => void;
 
   // Simulation controls
   startSimulation: () => void;
@@ -663,10 +663,10 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     setPageViewEnabled: (enabled: boolean) => set({ pageViewEnabled: enabled }),
     toggleWireLabels: () => set((state) => ({ showWireLabels: !state.showWireLabels })),
 
-    renumberWires: () => {
+    renumberWires: (excludedNumbers: number[] = []) => {
       set((state) => {
         const history = pushHistory(state);
-        const renumbered = WireNetResolver.renumberAll(state.wires, state.nodes);
+        const renumbered = WireNetResolver.renumberAll(state.wires, state.nodes, excludedNumbers);
         saveToLocalStorage({ projectTitle: state.projectTitle, nodes: state.nodes, wires: renumbered });
         return {
           wires: renumbered,

@@ -544,11 +544,23 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
           </div>
 
           {/* Footer Card */}
-          <div className="mt-3 p-3 rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-white/5 text-xs flex items-center justify-between shrink-0">
-            <span className="text-zinc-600 font-medium">Total Physical Devices</span>
-            <strong className="font-mono text-zinc-950 dark:text-zinc-200 font-bold">
-              {bomGroups.reduce((acc, g) => acc + g.total, 0)}
-            </strong>
+          <div className="mt-3 p-3 rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-white/5 text-xs space-y-1.5 shrink-0">
+            <div className="flex items-center justify-between">
+              <span className="text-zinc-600 dark:text-zinc-400 font-medium">
+                {locale === "id" ? "Total Perangkat Fisik" : "Total Physical Devices"}
+              </span>
+              <strong className="font-mono text-zinc-950 dark:text-zinc-200 font-bold">
+                {bomGroups.reduce((acc, g) => acc + g.total, 0)}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between pt-1.5 border-t border-zinc-200/70 dark:border-white/10">
+              <span className="text-zinc-600 dark:text-zinc-400 font-medium">
+                {locale === "id" ? "Jumlah Kawat (Wire)" : "Total Wires"}
+              </span>
+              <strong className="font-mono text-zinc-950 dark:text-zinc-200 font-bold">
+                {wires.length}
+              </strong>
+            </div>
           </div>
         </div>
       )}

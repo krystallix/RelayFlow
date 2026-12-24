@@ -44,7 +44,8 @@ export class WireNetResolver {
    */
   static resolveWireNets(
     wires: CircuitWire[],
-    nodes: CircuitNode[] = []
+    nodes: CircuitNode[] = [],
+    excludedNumbers: number[] = []
   ): Map<string | number, WireNetInfo> {
     const resultMap = new Map<string | number, WireNetInfo>();
     if (!wires || wires.length === 0) return resultMap;
@@ -148,9 +149,12 @@ export class WireNetResolver {
     });
 
     // Helper to find the lowest unused integer >= 1 (Mazhab 2 Gap Recycle)
+    const excludedSet = new Set(
+      excludedNumbers.filter((n) => Number.isInteger(n) && n > 0)
+    );
     let nextCandidate = 1;
     const getNextAvailableId = (): number => {
-      while (usedNetIds.has(nextCandidate)) {
+      while (usedNetIds.has(nextCandidate) || excludedSet.has(nextCandidate)) {
         nextCandidate++;
       }
       usedNetIds.add(nextCandidate);
@@ -182,15 +186,43 @@ export class WireNetResolver {
   }
 
   /**
+   * Parses a comma/space/bracket-separated string (e.g. "1, 2, 3" or "[1,2,3]")
+   * into a sorted, deduplicated array of positive integers to exclude.
+   */
+  static parseExcludedNumbers(input: string): number[] {
+    if (!input || !input.trim()) return [];
+    const tokens = input
+      .replace(/[\[\]]/g, "")
+      .split(/[,\s]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const unique = new Set<number>();
+    for (const token of tokens) {
+      if (!/^\d+$/.test(token)) continue;
+      const num = parseInt(token, 10);
+      if (Number.isInteger(num) && num > 0) {
+        unique.add(num);
+      }
+    }
+
+    return Array.from(unique).sort((a, b) => a - b);
+  }
+
+  /**
    * Renumbers ALL wire nets strictly sequentially from 1 to N
    * (Top-to-Bottom, Left-to-Right ladder order) without gaps.
    */
-  static renumberAll(wires: CircuitWire[], nodes: CircuitNode[]): CircuitWire[] {
+  static renumberAll(
+    wires: CircuitWire[],
+    nodes: CircuitNode[],
+    excludedNumbers: number[] = []
+  ): CircuitWire[] {
     if (!wires || wires.length === 0) return wires;
 
     // Reset all existing wire labels to null so resolveWireNets re-indexes everything
     const cleared = wires.map((w) => ({ ...w, label: null }));
-    const nets = this.resolveWireNets(cleared, nodes);
+    const nets = this.resolveWireNets(cleared, nodes, excludedNumbers);
 
     return wires.map((w) => {
       const net = nets.get(w.id);

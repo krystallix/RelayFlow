@@ -85,6 +85,7 @@ export const StatusFooter: React.FC<StatusFooterProps> = ({
   const pageViewEnabled = useCircuitStore((s) => s.pageViewEnabled);
   const togglePageView = useCircuitStore((s) => s.togglePageView);
   const isCloudSynced = useCircuitStore((s) => s.isCloudSynced);
+  const wireCount = useCircuitStore((s) => s.wires.length);
   const user = useAuthStore((s) => s.user);
 
   const [cursorCoords, setCursorCoords] = useState<{ x: number; y: number }>({
@@ -129,6 +130,10 @@ export const StatusFooter: React.FC<StatusFooterProps> = ({
         <span className={`h-3.5 w-px shrink-0 ${isDark ? "bg-white/12" : "bg-zinc-200"}`} />
         <span className="truncate">{showGrid ? "GRID 30" : "GRID OFF"}</span>
         <span className="truncate">SNAP ON</span>
+        <span className={`h-3.5 w-px shrink-0 ${isDark ? "bg-white/12" : "bg-zinc-200"}`} />
+        <span className="truncate">
+          {isId ? "KAWAT" : "WIRES"}: {wireCount}
+        </span>
       </div>
 
       {/* Center: Canvas Controls (Icon-Only + Upward Tooltips) */}
