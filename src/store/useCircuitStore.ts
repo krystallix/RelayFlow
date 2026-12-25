@@ -217,6 +217,7 @@ interface CircuitStoreState {
 
   // Simulation state
   isSimulating: boolean;
+  simulationSpeed: 1 | 2 | 4;
   shortCircuit: boolean;
   shortCircuitMessage: string | null;
 
@@ -351,6 +352,8 @@ interface CircuitStoreState {
   // Simulation controls
   startSimulation: () => void;
   stopSimulation: () => void;
+  resetSimulation: () => void;
+  cycleSimulationSpeed: () => void;
   stepSimulation: () => void;
 
   // Undo / Redo
@@ -386,6 +389,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     showWireLabels: true,
     pageViewEnabled: false,
     isSimulating: false,
+    simulationSpeed: 1,
     shortCircuit: false,
     shortCircuitMessage: null,
     undoStack: [],
@@ -2018,7 +2022,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           isEnergized: false,
           timerElapsed: 0,
           motorDirection: "off" as const,
-          frameIndex: n.componentId.includes("NC") ? 0 : 0,
+          frameIndex: 0,
         }));
         const resetWires = state.wires.map((w) => ({
           ...w,
@@ -2027,11 +2031,48 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         }));
         return {
           isSimulating: false,
+          simulationSpeed: 1,
           shortCircuit: false,
           shortCircuitMessage: null,
           nodes: resetNodes,
           wires: resetWires,
         };
+      });
+    },
+
+    resetSimulation: () => {
+      set((state) => {
+        // Full simulation state reset: clear energized, isClosed, isPressed, timers, motors, wires, shortCircuit, and speed
+        const resetNodes = state.nodes.map((n) => ({
+          ...n,
+          isEnergized: false,
+          isClosed: false,
+          isPressed: false,
+          timerElapsed: 0,
+          motorDirection: "off" as const,
+          frameIndex: 0,
+        }));
+        const resetWires = state.wires.map((w) => ({
+          ...w,
+          potential: null,
+          isHot: false,
+        }));
+        return {
+          isSimulating: false,
+          simulationSpeed: 1,
+          shortCircuit: false,
+          shortCircuitMessage: null,
+          nodes: resetNodes,
+          wires: resetWires,
+        };
+      });
+    },
+
+    cycleSimulationSpeed: () => {
+      set((state) => {
+        const nextSpeed: 1 | 2 | 4 =
+          state.simulationSpeed === 1 ? 2 : state.simulationSpeed === 2 ? 4 : 1;
+        return { simulationSpeed: nextSpeed };
       });
     },
 

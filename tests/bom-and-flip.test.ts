@@ -160,18 +160,26 @@ describe("BOM Calculation & Detailed Relay / Contactor Breakdown", () => {
       makeNode({ id: "kt2-c", componentId: "coilDelayOn", category: "coils", name: "On-Delay Relay Coil", tag: "KT2" }),
       makeNode({ id: "kt2-no1", componentId: "contactNODelayOn", category: "auxiliaries", name: "On-Delay Contact NO", tag: "KT2" }),
       makeNode({ id: "kt2-no2", componentId: "contactNODelayOn", category: "auxiliaries", name: "On-Delay Contact NO", tag: "KT2" }),
-      // 1x Off-Delay Timer contact without timer coil (must still be Relay Timer with Missing Coil warning): KT3
+      // 1x Off-Delay Timer contact without coil (excluded from Relay Timer -> moved to Missing Coil category): KT3
       makeNode({ id: "kt3-no", componentId: "contactNODelayOff", category: "auxiliaries", name: "Off-Delay Contact NO", tag: "KT3" }),
+      // 1x On-Delay Timer paired with a regular coil (allowed -> counted as Relay Timer without Missing Coil warning): KT4
+      makeNode({ id: "kt4-c", componentId: "coil", category: "coils", name: "Coil", tag: "KT4" }),
+      makeNode({ id: "kt4-no", componentId: "contactNODelayOn", category: "auxiliaries", name: "On-Delay Contact NO", tag: "KT4" }),
+      // 1x Relay contact without coil (excluded from Relay -> moved to Missing Coil category): K99
+      makeNode({ id: "k99-no", componentId: "contactNO", category: "auxiliaries", name: "Contact NO", tag: "K99" }),
     ];
 
     const groups = getDetailedBomGroups(nodes);
     const relayGroup = groups.find((g) => g.type === "Relay")!;
     const timerGroup = groups.find((g) => g.type === "Relay Timer")!;
+    const missingCoilGroup = groups.find((g) => g.type === "Missing Coil")!;
 
     expect(relayGroup).toBeDefined();
     expect(timerGroup).toBeDefined();
+    expect(missingCoilGroup).toBeDefined();
     expect(relayGroup.total).toBe(5);
-    expect(timerGroup.total).toBe(3);
+    expect(timerGroup.total).toBe(3); // KT1, KT2, and KT4 (regular coil + timed contact)
+    expect(missingCoilGroup.total).toBe(2); // KT3 and K99
 
     // Relay Level 2 -> Level 3
     const relay2 = relayGroup.variants.find((v) => v.label === "Relay 2 Contact")!;
@@ -196,9 +204,21 @@ describe("BOM Calculation & Detailed Relay / Contactor Breakdown", () => {
       ["2 NO", 1],
     ]);
 
-    const offDelay1 = timerGroup.variants.find((v) => v.label === "Off-Delay Timer 1 Contact")!;
-    expect(offDelay1.quantity).toBe(1);
-    expect(offDelay1.subVariants?.[0].label).toBe("1 NO");
-    expect(offDelay1.subVariants?.[0].warning).toBe("Missing Coil");
+    const onDelay1 = timerGroup.variants.find((v) => v.label === "On-Delay Timer 1 Contact")!;
+    expect(onDelay1.quantity).toBe(1);
+    expect(onDelay1.subVariants?.[0].label).toBe("1 NO");
+    expect(onDelay1.subVariants?.[0].tags).toEqual(["KT4"]);
+    expect(onDelay1.subVariants?.[0].warning).toBeUndefined();
+
+    // Missing Coil category holds both KT3 (timer contact without coil) and K99 (relay contact without coil)
+    const missingTimer = missingCoilGroup.variants.find((v) => v.label === "Off-Delay Timer 1 Contact")!;
+    expect(missingTimer.quantity).toBe(1);
+    expect(missingTimer.subVariants?.[0].tags).toEqual(["KT3"]);
+    expect(missingTimer.subVariants?.[0].warning).toBe("Missing Coil");
+
+    const missingRelay = missingCoilGroup.variants.find((v) => v.label === "Relay 1 Contact")!;
+    expect(missingRelay.quantity).toBe(1);
+    expect(missingRelay.subVariants?.[0].tags).toEqual(["K99"]);
+    expect(missingRelay.subVariants?.[0].warning).toBe("Missing Coil");
   });
 });

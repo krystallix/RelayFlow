@@ -6,7 +6,7 @@ import { getTranslation } from "@/i18n/translations";
 import {
   Play,
   Square,
-  StepForward,
+  FastForward,
   RotateCcw,
   Sparkles,
   GitCommit,
@@ -87,10 +87,12 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
 }) => {
   const {
     isSimulating,
+    simulationSpeed,
     isReadOnlyViewer,
     startSimulation,
     stopSimulation,
-    stepSimulation,
+    resetSimulation,
+    cycleSimulationSpeed,
     autoLayout,
     showWireLabels,
     toggleWireLabels,
@@ -157,19 +159,32 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
           </button>
         )}
 
-        {/* Step Forward */}
+        {/* Fast Forward Simulation Speed (1x -> 2x -> 4x -> 1x) */}
         <TooltipButton
-          onClick={stepSimulation}
+          onClick={cycleSimulationSpeed}
           disabled={!isSimulating}
-          tooltip={t.stepTooltip}
+          active={isSimulating && simulationSpeed > 1}
+          tooltip={
+            simulationSpeed === 1
+              ? t.fastForward1xTooltip
+              : simulationSpeed === 2
+              ? t.fastForward2xTooltip
+              : t.fastForward4xTooltip
+          }
           isDark={isDark}
         >
-          <StepForward className="w-4 h-4" />
+          {simulationSpeed > 1 ? (
+            <span className="min-w-4 h-4 flex items-center justify-center font-mono text-[11px] font-bold leading-none">
+              {simulationSpeed}x
+            </span>
+          ) : (
+            <FastForward className="w-4 h-4" />
+          )}
         </TooltipButton>
 
-        {/* Reset Simulation */}
+        {/* Reset Simulation (clears short circuit, tripped breakers, isPressed, isClosed, timers) */}
         <TooltipButton
-          onClick={stopSimulation}
+          onClick={resetSimulation}
           tooltip={t.resetTooltip}
           isDark={isDark}
         >

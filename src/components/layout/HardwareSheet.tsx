@@ -377,7 +377,10 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                           ) : (
                             <span className="w-3.5 shrink-0" />
                           )}
-                          <span className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">{group.type}</span>
+                          {group.type === "Missing Coil" && (
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          )}
+                          <span className={`font-semibold truncate ${group.type === "Missing Coil" ? "text-amber-600 dark:text-amber-400" : "text-zinc-900 dark:text-zinc-100"}`}>{group.type}</span>
                         </div>
                         <div className="flex items-center gap-2 font-mono shrink-0 ml-2">
                           <span className="text-zinc-400">:</span>

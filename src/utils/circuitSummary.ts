@@ -434,10 +434,40 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
       }
     } else if (timerNode || hasTimedContact) {
       const subtype = timerNode ? getTimerSubtypeLabel(timerNode) : getTimedContactSubtypeLabel(group);
-      const hasTimerCoil = Boolean(timerNode);
-      const warning = !hasTimerCoil ? "Missing Coil" : undefined;
 
-      if (auxCounts.totalContacts > 0) {
+      if (!hasCoil) {
+        // Missing coil (neither timer coil nor regular coil): exclude from Relay Timer count -> "Missing Coil"
+        if (auxCounts.totalContacts > 0) {
+          addEntry(
+            "Missing Coil",
+            {
+              key: `missing|timer|${subtype}|contacts:${auxCounts.totalContacts}`,
+              label: `${subtype} ${auxCounts.totalContacts} Contact`,
+              description: `${subtype} · ${auxCounts.totalContacts} Contact`,
+              tag,
+              comment: groupComment,
+              nodeId: primaryNodeId,
+              warning: "Missing Coil",
+            },
+            {
+              key: `missing|timer|${subtype}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}`,
+              label: auxDesc,
+              description: auxDesc,
+              warning: "Missing Coil",
+            }
+          );
+        } else {
+          addEntry("Missing Coil", {
+            key: `missing|timer|${subtype}|0|0|0`,
+            label: `${subtype} (No Coil)`,
+            description: "Missing Coil",
+            tag,
+            comment: groupComment,
+            nodeId: primaryNodeId,
+            warning: "Missing Coil",
+          });
+        }
+      } else if (auxCounts.totalContacts > 0) {
         addEntry(
           "Relay Timer",
           {
@@ -449,10 +479,9 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
             nodeId: primaryNodeId,
           },
           {
-            key: `timer|${subtype}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}|${hasTimerCoil ? "1" : "0"}`,
+            key: `timer|${subtype}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}`,
             label: auxDesc,
             description: auxDesc,
-            warning,
           }
         );
       } else {
@@ -467,9 +496,39 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
       }
     } else {
       // Regular Relay (coil + auxiliary contacts sharing the same tag)
-      const warning = !hasCoil ? "Missing Coil" : undefined;
-
-      if (auxCounts.totalContacts > 0) {
+      if (!hasCoil) {
+        // Missing coil: exclude from Relay count -> move to "Missing Coil" category
+        if (auxCounts.totalContacts > 0) {
+          addEntry(
+            "Missing Coil",
+            {
+              key: `missing|relay|contacts:${auxCounts.totalContacts}`,
+              label: `Relay ${auxCounts.totalContacts} Contact`,
+              description: `${auxCounts.totalContacts} Contact`,
+              tag,
+              comment: groupComment,
+              nodeId: primaryNodeId,
+              warning: "Missing Coil",
+            },
+            {
+              key: `missing|relay|${auxCounts.totalContacts}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}`,
+              label: auxDesc,
+              description: auxDesc,
+              warning: "Missing Coil",
+            }
+          );
+        } else {
+          addEntry("Missing Coil", {
+            key: `missing|relay|0|0|0`,
+            label: "Relay (No Coil)",
+            description: "Missing Coil",
+            tag,
+            comment: groupComment,
+            nodeId: primaryNodeId,
+            warning: "Missing Coil",
+          });
+        }
+      } else if (auxCounts.totalContacts > 0) {
         addEntry(
           "Relay",
           {
@@ -481,21 +540,19 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
             nodeId: primaryNodeId,
           },
           {
-            key: `relay|${auxCounts.totalContacts}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}|${hasCoil ? "1" : "0"}`,
+            key: `relay|${auxCounts.totalContacts}|${auxCounts.no}|${auxCounts.nc}|${auxCounts.co}`,
             label: auxDesc,
             description: auxDesc,
-            warning,
           }
         );
       } else {
         addEntry("Relay", {
-          key: `relay|0|0|0|${hasCoil ? "1" : "0"}`,
+          key: `relay|0|0|0|1`,
           label: "Relay (Coil Only)",
           description: "Coil only (0 Aux)",
           tag,
           comment: groupComment,
           nodeId: primaryNodeId,
-          warning,
         });
       }
     }
@@ -604,12 +661,24 @@ export function getDetailedHardwareList(nodes: CircuitNode[]): DetailedHardwareI
       category = "contactors";
       contactSummary = [`${poles} Main`, auxDesc, !hasCoil ? "Missing Coil" : ""].filter(Boolean).join(" · ");
     } else if (timerNode || hasTimedContact) {
-      type = "Relay Timer";
-      category = "coils";
+      if (!hasCoil) {
+        type = "Missing Coil";
+        category = "missing-coil";
+        contactSummary = [auxDesc, "Missing Coil"].filter(Boolean).join(" · ");
+      } else {
+        type = "Relay Timer";
+        category = "coils";
+      }
     } else {
-      type = "Relay";
-      category = "coils";
-      contactSummary = [auxDesc || "Coil Only", !hasCoil ? "Missing Coil" : ""].filter(Boolean).join(" · ");
+      if (!hasCoil) {
+        type = "Missing Coil";
+        category = "missing-coil";
+        contactSummary = [auxDesc, "Missing Coil"].filter(Boolean).join(" · ");
+      } else {
+        type = "Relay";
+        category = "coils";
+        contactSummary = auxDesc || "Coil Only";
+      }
     }
 
     const isEnergized = group.some((n) => n.isEnergized);

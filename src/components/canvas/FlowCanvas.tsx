@@ -206,6 +206,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   const showWireLabels = useCircuitStore((s) => s.showWireLabels);
   const pageViewEnabled = useCircuitStore((s) => s.pageViewEnabled);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
+  const simulationSpeed = useCircuitStore((s) => s.simulationSpeed);
   const isReadOnlyViewer = useCircuitStore((s) => s.isReadOnlyViewer);
   const shortCircuit = useCircuitStore((s) => s.shortCircuit);
   const shortCircuitMessage = useCircuitStore((s) => s.shortCircuitMessage);
@@ -1690,11 +1691,11 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     if (!isSimulating || !hasTimerCoils) return;
 
     const interval = setInterval(() => {
-      tickTimerSimulation(0.1);
+      tickTimerSimulation(0.1 * simulationSpeed);
     }, 100);
 
     return () => clearInterval(interval);
-  }, [isSimulating, hasTimerCoils, tickTimerSimulation]);
+  }, [isSimulating, hasTimerCoils, simulationSpeed, tickTimerSimulation]);
 
   const nodeMap = React.useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const wireMap = React.useMemo(() => new Map(wires.map((w) => [w.id, w])), [wires]);
