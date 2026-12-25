@@ -37,6 +37,7 @@ interface TooltipButtonProps {
   onClick: () => void;
   disabled?: boolean;
   tooltip: string;
+  description?: string;
   shortcut?: string;
   active?: boolean;
   isDark: boolean;
@@ -47,35 +48,53 @@ const TooltipButton: React.FC<TooltipButtonProps> = ({
   onClick,
   disabled = false,
   tooltip,
+  description,
   shortcut,
   active = false,
   children,
 }) => {
-  const colorClasses = active
-    ? "bg-secondary text-foreground"
-    : "text-muted-foreground hover:text-foreground hover:bg-secondary";
+  const colorClasses = disabled
+    ? "opacity-35 cursor-not-allowed text-muted-foreground"
+    : active
+    ? "bg-secondary text-foreground cursor-pointer"
+    : "text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer";
 
   return (
     <Tooltip>
       <TooltipTrigger
         type="button"
-        onClick={onClick}
-        disabled={disabled}
+        onClick={(e) => {
+          if (disabled) {
+            e.preventDefault();
+            return;
+          }
+          onClick();
+        }}
+        aria-disabled={disabled}
         aria-label={tooltip}
-        className={`p-1.5 rounded-lg transition-all flex items-center justify-center disabled:opacity-25 disabled:pointer-events-none select-none cursor-pointer ${colorClasses}`}
+        className={`p-1.5 rounded-lg transition-all flex items-center justify-center select-none ${colorClasses}`}
       >
         {children}
       </TooltipTrigger>
-      {!disabled && (
-        <TooltipContent side="bottom" sideOffset={8} className="flex items-center gap-1.5">
-          <span>{tooltip}</span>
+      <TooltipContent
+        side="bottom"
+        sideOffset={8}
+        className={description ? "flex flex-col gap-0.5 max-w-[230px] py-1.5" : "flex items-center gap-1.5"}
+      >
+        <div className="flex items-center gap-1.5">
+          <span className="font-semibold">{tooltip}</span>
           {shortcut && (
             <span className="text-[9.5px] font-mono px-1 py-0.2 rounded border border-current/20 bg-current/10">
               {shortcut}
             </span>
           )}
-        </TooltipContent>
-      )}
+        </div>
+        {description && (
+          <span className="text-[11px] font-normal opacity-80 leading-snug">
+            {description}
+          </span>
+        )}
+      </TooltipContent>
     </Tooltip>
   );
 };
@@ -171,6 +190,11 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
               ? t.fastForward2xTooltip
               : t.fastForward4xTooltip
           }
+          description={
+            !isSimulating
+              ? t.fastForwardDisabledDesc
+              : t.fastForwardDesc
+          }
           isDark={isDark}
         >
           {simulationSpeed > 1 ? (
@@ -186,6 +210,7 @@ export const SubToolbar: React.FC<SubToolbarProps> = ({
         <TooltipButton
           onClick={resetSimulation}
           tooltip={t.resetTooltip}
+          description={t.resetDesc}
           isDark={isDark}
         >
           <RotateCcw className="w-4 h-4" />
