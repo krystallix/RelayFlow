@@ -301,4 +301,87 @@ describe("WireNetResolver — Industrial Equipotential Wire Numbering", () => {
       "20", "21", "22",
     ]);
   });
+
+  it("should enforce MAX_EXCLUDED_NUMBERS (5) and detect when all digits 1-9 are excluded", () => {
+    expect(WireNetResolver.MAX_EXCLUDED_NUMBERS).toBe(5);
+    expect(WireNetResolver.areAllNumbersExcluded([1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(true);
+    expect(WireNetResolver.areAllNumbersExcluded([1, 2, 3, 4, 5, 6, 7, 8])).toBe(false);
+
+    const nodes: CircuitNode[] = [
+      { id: "n1", name: "L1", category: "loads", componentId: "lamp", position: { x: 100, y: 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "n2", name: "L2", category: "loads", componentId: "lamp", position: { x: 200, y: 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+    ];
+    const wires: CircuitWire[] = [
+      { id: "w1", fromNodeId: "n1", fromPortId: 0, toNodeId: "n2", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+    ];
+
+    // Only the first 5 excluded numbers [1, 2, 3, 4, 5] are applied -> starts at 6
+    const renumbered = WireNetResolver.renumberAll(wires, nodes, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(renumbered[0].label).toBe("6");
+  });
+
+  it("should assign smallest label numbers to most-used wire nets when prioritizeMostUsed is enabled", () => {
+    const nodes: CircuitNode[] = [
+      // Top net (y=100): 1 wire
+      { id: "t1", name: "L", category: "loads", componentId: "lamp", position: { x: 100, y: 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "t2", name: "L", category: "loads", componentId: "lamp", position: { x: 200, y: 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      // Bottom net (y=400): 3 wires sharing a junction
+      { id: "b1", name: "L", category: "loads", componentId: "lamp", position: { x: 100, y: 400 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "b2", name: "L", category: "loads", componentId: "lamp", position: { x: 200, y: 400 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "b3", name: "L", category: "loads", componentId: "lamp", position: { x: 300, y: 400 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "b4", name: "L", category: "loads", componentId: "lamp", position: { x: 400, y: 400 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+    ];
+    const wires: CircuitWire[] = [
+      { id: "top-w", fromNodeId: "t1", fromPortId: 0, toNodeId: "t2", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      { id: "bot-w1", fromNodeId: "b1", fromPortId: 0, toNodeId: "b2", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      { id: "bot-w2", fromNodeId: "b2", fromPortId: 0, toNodeId: "b3", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      { id: "bot-w3", fromNodeId: "b3", fromPortId: 0, toNodeId: "b4", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+    ];
+
+    const renumbered = WireNetResolver.renumberAll(wires, nodes, {
+      prioritizeMostUsed: true,
+    });
+    const byId = new Map(renumbered.map((w) => [w.id, w.label]));
+    expect(byId.get("bot-w1")).toBe("1");
+    expect(byId.get("bot-w2")).toBe("1");
+    expect(byId.get("bot-w3")).toBe("1");
+    expect(byId.get("top-w")).toBe("2");
+  });
+
+  it("should detect only power sources present on canvas and lock their static numbers without shifting", () => {
+    const nodes: CircuitNode[] = [
+      { id: "srcR", name: "Power Phase L1", category: "sources", componentId: "sourceL1", position: { x: 100, y: 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "srcN", name: "Power Phase N", category: "sources", componentId: "sourceN", position: { x: 100, y: 500 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "sw1", name: "Switch", category: "switches", componentId: "switchNO", position: { x: 200, y: 200 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+      { id: "lamp1", name: "Lamp", category: "loads", componentId: "lamp", position: { x: 200, y: 350 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+    ];
+
+    // Only R (L1) and N exist on canvas
+    const detected = WireNetResolver.detectPowerSources(nodes);
+    expect(detected.map((d) => d.key)).toEqual(["L1", "N"]);
+
+    const wires: CircuitWire[] = [
+      // R (L1) -> sw1:0
+      { id: "w-r", fromNodeId: "srcR", fromPortId: 0, toNodeId: "sw1", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      // sw1:1 -> lamp1:0 (non-source net)
+      { id: "w-mid", fromNodeId: "sw1", fromPortId: 1, toNodeId: "lamp1", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      // lamp1:1 -> N
+      { id: "w-n", fromNodeId: "lamp1", fromPortId: 1, toNodeId: "srcN", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+    ];
+
+    // Pin R = "1" and N = "0"; other wire cannot take "1" or "0" so it gets "2"
+    const renumbered = WireNetResolver.renumberAll(wires, nodes, {
+      staticSourceLabels: { L1: "1", N: "0" },
+    });
+    const byId = new Map(renumbered.map((w) => [w.id, w.label]));
+    expect(byId.get("w-r")).toBe("1");
+    expect(byId.get("w-n")).toBe("0");
+    expect(byId.get("w-mid")).toBe("2");
+
+    // Subsequent resolveWireNets preserves "0" and "1" cleanly
+    const resolved = WireNetResolver.resolveWireNets(renumbered, nodes);
+    expect(resolved.get("w-r")?.label).toBe("1");
+    expect(resolved.get("w-n")?.label).toBe("0");
+    expect(resolved.get("w-mid")?.label).toBe("2");
+  });
 });

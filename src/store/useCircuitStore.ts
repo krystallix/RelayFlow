@@ -5,7 +5,7 @@ import { FileAdapter } from "../engine/serializer/FileAdapter";
 import { AutoLayoutEngine } from "../engine/layout/AutoLayoutEngine";
 import catalogData from "../constants/components-catalog.json";
 import { DEFAULT_SIMPLE_LAMP_PROJECT } from "../constants/default-circuit";
-import { WireNetResolver } from "../engine/router/WireNetResolver";
+import { WireNetResolver, RenumberOptions } from "../engine/router/WireNetResolver";
 import { ManhattanRouter } from "../engine/router/ManhattanRouter";
 import { UserPreferencesService } from "@/lib/userPreferencesService";
 import { useAuthStore } from "./useAuthStore";
@@ -347,7 +347,7 @@ interface CircuitStoreState {
   updateWireTapPoint: (wireId: string | number, tapPoint: { x: number; y: number }, commit?: boolean) => void;
   updateWireLabel: (wireId: string | number, label: string | null) => void;
   toggleWireLabels: () => void;
-  renumberWires: (excludedNumbers?: number[]) => void;
+  renumberWires: (optionsOrExcluded?: number[] | RenumberOptions) => void;
 
   // Simulation controls
   startSimulation: () => void;
@@ -667,10 +667,10 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     setPageViewEnabled: (enabled: boolean) => set({ pageViewEnabled: enabled }),
     toggleWireLabels: () => set((state) => ({ showWireLabels: !state.showWireLabels })),
 
-    renumberWires: (excludedNumbers: number[] = []) => {
+    renumberWires: (optionsOrExcluded: number[] | RenumberOptions = []) => {
       set((state) => {
         const history = pushHistory(state);
-        const renumbered = WireNetResolver.renumberAll(state.wires, state.nodes, excludedNumbers);
+        const renumbered = WireNetResolver.renumberAll(state.wires, state.nodes, optionsOrExcluded);
         saveToLocalStorage({ projectTitle: state.projectTitle, nodes: state.nodes, wires: renumbered });
         return {
           wires: renumbered,

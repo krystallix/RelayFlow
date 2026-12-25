@@ -5,6 +5,33 @@ export interface WireNetInfo {
   label: string;
 }
 
+export type PowerSourceKey = "L1" | "L2" | "L3" | "N" | "+DC" | "-DC" | "PE";
+
+export interface DetectedPowerSource {
+  key: PowerSourceKey;
+  label: string;
+  ports: string[];
+}
+
+export interface RenumberOptions {
+  excludedNumbers?: number[];
+  prioritizeMostUsed?: boolean;
+  /** Static label numbers/strings pinned to power source rails (e.g. { L1: "1", N: "0" }) */
+  staticSourceLabels?: Partial<Record<PowerSourceKey, string>>;
+}
+
+const POWER_SOURCE_ORDER: PowerSourceKey[] = ["L1", "L2", "L3", "N", "+DC", "-DC", "PE"];
+
+const POWER_SOURCE_DISPLAY_LABELS: Record<PowerSourceKey, string> = {
+  L1: "R (L1)",
+  L2: "S (L2)",
+  L3: "T (L3)",
+  N: "N",
+  "+DC": "+DC",
+  "-DC": "-DC",
+  PE: "PE",
+};
+
 /**
  * Disjoint-Set / Union-Find structure for grouping equipotential endpoints
  */
@@ -34,6 +61,56 @@ class UnionFind {
 
 export class WireNetResolver {
   /**
+   * Detects which power source rails (R/L1, S/L2, T/L3, N, +DC, -DC, PE) exist on the canvas
+   * and maps their output terminal port keys (`nodeId:portId`).
+   */
+  static detectPowerSources(nodes: CircuitNode[]): DetectedPowerSource[] {
+    const map = new Map<PowerSourceKey, string[]>();
+    const addPort = (key: PowerSourceKey, portKey: string) => {
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(portKey);
+    };
+
+    for (const node of nodes) {
+      const cid = node.componentId;
+      if (cid === "sourceL1L2L3" || cid === "sourceL1L2L3N") {
+        addPort("L1", `${node.id}:0`);
+        addPort("L2", `${node.id}:1`);
+        addPort("L3", `${node.id}:2`);
+        if (cid === "sourceL1L2L3N") {
+          addPort("N", `${node.id}:3`);
+        }
+      } else if (cid === "sourceL1") {
+        addPort("L1", `${node.id}:0`);
+      } else if (cid === "sourceL2") {
+        addPort("L2", `${node.id}:0`);
+      } else if (cid === "sourceL3") {
+        addPort("L3", `${node.id}:0`);
+      } else if (cid === "sourceN") {
+        addPort("N", `${node.id}:0`);
+      } else if (cid === "sourcePlus") {
+        addPort("+DC", `${node.id}:0`);
+      } else if (cid === "sourceNegative") {
+        addPort("-DC", `${node.id}:0`);
+      } else if (cid === "sourceGnd" || cid === "sourcePE") {
+        addPort("PE", `${node.id}:0`);
+      } else if (cid === "powerSupply" || cid === "powerSupply2") {
+        addPort("+DC", `${node.id}:1`);
+        addPort("-DC", `${node.id}:3`);
+      } else if (cid === "battery") {
+        addPort("+DC", `${node.id}:0`);
+        addPort("-DC", `${node.id}:1`);
+      }
+    }
+
+    return POWER_SOURCE_ORDER.filter((key) => map.has(key)).map((key) => ({
+      key,
+      label: POWER_SOURCE_DISPLAY_LABELS[key],
+      ports: map.get(key)!,
+    }));
+  }
+
+  /**
    * Resolves the equipotential net for every wire in the circuit.
    *
    * Logic:
@@ -41,14 +118,23 @@ export class WireNetResolver {
    * - Passing through switches, coils, loads, or contacts breaks the net into a NEW net.
    * - If wires in a net have explicit or existing numbers, preserve them (Mazhab 2: persistent).
    * - For newly created nets without a number, reuse the lowest available positive integer gap (1, 2, 3...).
+   * - Supports optional static power source labels, most-used prioritization, and excluded numbers.
    */
   static resolveWireNets(
     wires: CircuitWire[],
     nodes: CircuitNode[] = [],
-    excludedNumbers: number[] = []
+    optionsOrExcluded: number[] | RenumberOptions = []
   ): Map<string | number, WireNetInfo> {
     const resultMap = new Map<string | number, WireNetInfo>();
     if (!wires || wires.length === 0) return resultMap;
+
+    const options: RenumberOptions = Array.isArray(optionsOrExcluded)
+      ? { excludedNumbers: optionsOrExcluded }
+      : optionsOrExcluded || {};
+
+    const excludedNumbers = options.excludedNumbers ?? [];
+    const prioritizeMostUsed = Boolean(options.prioritizeMostUsed);
+    const staticSourceLabels = options.staticSourceLabels ?? {};
 
     const uf = new UnionFind();
     const wireKey = (wId: string | number) => `w:${wId}`;
@@ -88,18 +174,64 @@ export class WireNetResolver {
 
     // 3. For each cluster, check if any wire already has a valid numeric label
     const clusterNetIds = new Map<string, number>();
+    const clusterStaticLabels = new Map<string, string>();
     const usedNetIds = new Set<number>();
 
-    // First pass: collect already assigned/existing numbers in each cluster
+    // First pass A: pin static power source labels so other nets can never take or shift them
+    const hasStaticConfig = Object.values(staticSourceLabels).some(
+      (val) => typeof val === "string" && val.trim().length > 0
+    );
+    if (hasStaticConfig) {
+      const detectedSources = this.detectPowerSources(nodes);
+      const portToSourceKey = new Map<string, PowerSourceKey>();
+      for (const src of detectedSources) {
+        const pinned = staticSourceLabels[src.key]?.trim();
+        if (!pinned) continue;
+        for (const portKey of src.ports) {
+          portToSourceKey.set(portKey, src.key);
+        }
+        // Reserve numeric static labels immediately so no non-static net can ever claim them
+        if (/^\d+$/.test(pinned)) {
+          usedNetIds.add(parseInt(pinned, 10));
+        }
+      }
+
+      for (const [root, clusterWires] of clusters.entries()) {
+        for (const w of clusterWires) {
+          const fromKey = `${w.fromNodeId}:${w.fromPortId}`;
+          const toKey = `${w.toNodeId}:${w.toPortId}`;
+          const matchedSource =
+            portToSourceKey.get(fromKey) || portToSourceKey.get(toKey);
+          if (matchedSource) {
+            const pinned = staticSourceLabels[matchedSource]?.trim();
+            if (pinned) {
+              clusterStaticLabels.set(root, pinned);
+              if (/^\d+$/.test(pinned)) {
+                const parsed = parseInt(pinned, 10);
+                clusterNetIds.set(root, parsed);
+                usedNetIds.add(parsed);
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // First pass B: collect already assigned/existing numbers in each cluster
     for (const [root, clusterWires] of clusters.entries()) {
+      if (clusterStaticLabels.has(root) || clusterNetIds.has(root)) continue;
       let existingId: number | null = null;
 
       for (const w of clusterWires) {
         if (w.label) {
-          const parsed = parseInt(String(w.label).trim(), 10);
-          if (!isNaN(parsed) && parsed > 0) {
-            existingId = parsed;
-            break;
+          const trimmed = String(w.label).trim();
+          if (/^\d+$/.test(trimmed)) {
+            const parsed = parseInt(trimmed, 10);
+            if (!isNaN(parsed) && parsed >= 0) {
+              existingId = parsed;
+              break;
+            }
           }
         }
       }
@@ -110,8 +242,10 @@ export class WireNetResolver {
       }
     }
 
-    // Sort unassigned clusters spatially (Top-to-Bottom, Left-to-Right)
-    const unassignedRoots = Array.from(clusters.keys()).filter((r) => !clusterNetIds.has(r));
+    // Sort unassigned clusters by wire count (if prioritizeMostUsed) and/or spatially (Top-to-Bottom, Left-to-Right)
+    const unassignedRoots = Array.from(clusters.keys()).filter(
+      (r) => !clusterNetIds.has(r) && !clusterStaticLabels.has(r)
+    );
 
     const getClusterPosition = (clusterWires: CircuitWire[]): { x: number; y: number } => {
       let minX = Infinity;
@@ -140,6 +274,13 @@ export class WireNetResolver {
     };
 
     unassignedRoots.sort((a, b) => {
+      if (prioritizeMostUsed) {
+        const countA = clusters.get(a)!.length;
+        const countB = clusters.get(b)!.length;
+        if (countB !== countA) {
+          return countB - countA;
+        }
+      }
       const posA = getClusterPosition(clusters.get(a)!);
       const posB = getClusterPosition(clusters.get(b)!);
       if (Math.abs(posA.y - posB.y) > 15) {
@@ -151,7 +292,12 @@ export class WireNetResolver {
     // Helper to find the lowest unused integer >= 1 (Mazhab 2 Gap Recycle)
     // Excludes any candidate number whose decimal representation contains any excluded number/digit
     // (e.g., excluding [6, 9] skips 6, 9, 16, 19, 26, 29, 60..69, 90..99, ...)
-    const validExcluded = excludedNumbers.filter((n) => Number.isInteger(n) && n > 0);
+    const rawValidExcluded = excludedNumbers
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .slice(0, this.MAX_EXCLUDED_NUMBERS);
+    const validExcluded = this.areAllNumbersExcluded(rawValidExcluded)
+      ? []
+      : rawValidExcluded;
     let nextCandidate = 1;
     const getNextAvailableId = (): number => {
       let guard = 0;
@@ -175,12 +321,17 @@ export class WireNetResolver {
 
     // 4. Fill resultMap for all wires
     for (const [root, clusterWires] of clusters.entries()) {
-      const netId = clusterNetIds.get(root) || 1;
-      const netLabel = String(netId);
+      const staticLabel = clusterStaticLabels.get(root);
+      const netId = clusterNetIds.has(root) ? clusterNetIds.get(root)! : 1;
+      const netLabel = staticLabel ?? String(netId);
 
       for (const w of clusterWires) {
-        // If wire has custom manual string override (non-pure number or explicit rename), respect it
-        const finalLabel = w.label && isNaN(Number(w.label)) ? w.label : netLabel;
+        // If static power source label is pinned, always enforce it; otherwise respect custom non-numeric manual override
+        const finalLabel = staticLabel
+          ? staticLabel
+          : w.label && isNaN(Number(w.label))
+          ? w.label
+          : netLabel;
         resultMap.set(w.id, {
           netId,
           label: finalLabel,
@@ -189,6 +340,20 @@ export class WireNetResolver {
     }
 
     return resultMap;
+  }
+
+  static readonly MAX_EXCLUDED_NUMBERS = 5;
+
+  /**
+   * Returns true if every positive integer would be excluded (i.e. all digits 1..9 are excluded).
+   */
+  static areAllNumbersExcluded(excludedNumbers: number[]): boolean {
+    if (!excludedNumbers || excludedNumbers.length < 9) return false;
+    const set = new Set(excludedNumbers);
+    for (let d = 1; d <= 9; d++) {
+      if (!set.has(d)) return false;
+    }
+    return true;
   }
 
   /**
@@ -233,18 +398,19 @@ export class WireNetResolver {
 
   /**
    * Renumbers ALL wire nets strictly sequentially from 1 to N
-   * (Top-to-Bottom, Left-to-Right ladder order) without gaps.
+   * (Top-to-Bottom, Left-to-Right ladder order, or most-used-first) without gaps.
+   * Supports excluded numbers, most-used prioritization, and static power source labels.
    */
   static renumberAll(
     wires: CircuitWire[],
     nodes: CircuitNode[],
-    excludedNumbers: number[] = []
+    optionsOrExcluded: number[] | RenumberOptions = []
   ): CircuitWire[] {
     if (!wires || wires.length === 0) return wires;
 
     // Reset all existing wire labels to null so resolveWireNets re-indexes everything
     const cleared = wires.map((w) => ({ ...w, label: null }));
-    const nets = this.resolveWireNets(cleared, nodes, excludedNumbers);
+    const nets = this.resolveWireNets(cleared, nodes, optionsOrExcluded);
 
     return wires.map((w) => {
       const net = nets.get(w.id);

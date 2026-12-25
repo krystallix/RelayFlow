@@ -28,7 +28,10 @@ export const Switch: React.FC<SwitchProps> = ({
       disabled={disabled}
       aria-label={label}
       onCheckedChange={(next) => !disabled && onChange(Boolean(next))}
-      className={cn(className)}
+      className={cn(
+        "data-[checked]:border-primary data-[checked]:bg-primary data-[checked]:[&>span]:bg-primary-foreground",
+        className
+      )}
     />
   );
 };
