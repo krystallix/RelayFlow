@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { CircuitNode, CircuitWire, CircuitSheet, RelayFlowProject, Rotation, WireMargins } from "../engine/types";
+import { CircuitNode, CircuitWire, CircuitSheet, RelayFlowProject, Rotation, WireMargins, WireRenumberConfig } from "../engine/types";
 import { SimulationEngine } from "../engine/SimulationEngine";
 import { FileAdapter } from "../engine/serializer/FileAdapter";
 import { AutoLayoutEngine } from "../engine/layout/AutoLayoutEngine";
@@ -101,6 +101,35 @@ function getInitialState(): {
   };
 }
 
+export const DEFAULT_RENUMBER_CONFIG: WireRenumberConfig = {
+  excludeInput: "",
+  prioritizeMostUsed: false,
+  enableStaticSources: false,
+  staticSourceLabels: {},
+};
+
+function sanitizeRenumberConfig(raw: any): WireRenumberConfig {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_RENUMBER_CONFIG, staticSourceLabels: {} };
+  }
+  const staticSourceLabels: WireRenumberConfig["staticSourceLabels"] = {};
+  if (raw.staticSourceLabels && typeof raw.staticSourceLabels === "object") {
+    const allowedKeys = ["L1", "L2", "L3", "N", "+DC", "-DC", "PE"] as const;
+    for (const k of allowedKeys) {
+      const val = raw.staticSourceLabels[k];
+      if (typeof val === "string" && /^\d+$/.test(val.trim())) {
+        staticSourceLabels[k] = val.trim();
+      }
+    }
+  }
+  return {
+    excludeInput: typeof raw.excludeInput === "string" ? raw.excludeInput : "",
+    prioritizeMostUsed: Boolean(raw.prioritizeMostUsed),
+    enableStaticSources: Boolean(raw.enableStaticSources),
+    staticSourceLabels,
+  };
+}
+
 // Debounced autosave to localStorage
 let autosaveTimeout: any = null;
 let getStoreState: (() => any) | null = null;
@@ -112,6 +141,7 @@ function saveToLocalStorage(
     sheets?: CircuitSheet[];
     activeSheetId?: string;
     currentProjectId?: string | null;
+    renumberConfig?: WireRenumberConfig;
   },
   immediate = false
 ) {
@@ -138,6 +168,8 @@ function saveToLocalStorage(
         partial?.currentProjectId !== undefined
           ? partial.currentProjectId
           : fullState?.currentProjectId ?? null;
+      const renumberConfig =
+        partial?.renumberConfig ?? fullState?.renumberConfig ?? DEFAULT_RENUMBER_CONFIG;
 
       const dataToSave = {
         format: "relayflow",
@@ -146,6 +178,9 @@ function saveToLocalStorage(
           id: currentProjectId || undefined,
           title,
           updatedAt: new Date().toISOString(),
+        },
+        settings: {
+          renumberConfig,
         },
         currentProjectId: currentProjectId || null,
         nodes,
@@ -214,6 +249,7 @@ interface CircuitStoreState {
   locale: "en" | "id";
   showWireLabels: boolean;
   pageViewEnabled: boolean;
+  renumberConfig: WireRenumberConfig;
 
   // Simulation state
   isSimulating: boolean;
@@ -347,6 +383,7 @@ interface CircuitStoreState {
   updateWireTapPoint: (wireId: string | number, tapPoint: { x: number; y: number }, commit?: boolean) => void;
   updateWireLabel: (wireId: string | number, label: string | null) => void;
   toggleWireLabels: () => void;
+  setRenumberConfig: (config: WireRenumberConfig) => void;
   renumberWires: (optionsOrExcluded?: number[] | RenumberOptions) => void;
 
   // Simulation controls
@@ -388,6 +425,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     locale: initial.locale,
     showWireLabels: true,
     pageViewEnabled: false,
+    renumberConfig: { ...DEFAULT_RENUMBER_CONFIG, staticSourceLabels: {} },
     isSimulating: false,
     simulationSpeed: 1,
     shortCircuit: false,
@@ -523,11 +561,15 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         wires?: CircuitWire[];
         sheets?: CircuitSheet[];
         activeSheetId?: string;
+        renumberConfig?: WireRenumberConfig;
       } = {};
       try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const parsedRenumberConfig = parsed?.settings?.renumberConfig
+            ? sanitizeRenumberConfig(parsed.settings.renumberConfig)
+            : undefined;
           if (parsed && Array.isArray(parsed.sheets) && parsed.sheets.length > 0) {
             const activeId =
               parsed.activeSheetId && parsed.sheets.some((s: CircuitSheet) => s.id === parsed.activeSheetId)
@@ -541,6 +583,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
               wires: activeSheet.wires || [],
               sheets: parsed.sheets,
               activeSheetId: activeId,
+              renumberConfig: parsedRenumberConfig,
             };
           } else if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.wires)) {
             projectData = {
@@ -550,6 +593,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
               wires: parsed.wires,
               sheets: [{ id: "sheet_1", name: "Sheet 1", nodes: parsed.nodes, wires: parsed.wires }],
               activeSheetId: "sheet_1",
+              renumberConfig: parsedRenumberConfig,
             };
           }
         }
@@ -596,6 +640,9 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         if (projectData.currentProjectId) {
           updates.currentProjectId = projectData.currentProjectId;
           updates.isCloudSynced = true;
+        }
+        if (projectData.renumberConfig) {
+          updates.renumberConfig = projectData.renumberConfig;
         }
       }
 
@@ -666,6 +713,12 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
     togglePageView: () => set((state) => ({ pageViewEnabled: !state.pageViewEnabled })),
     setPageViewEnabled: (enabled: boolean) => set({ pageViewEnabled: enabled }),
     toggleWireLabels: () => set((state) => ({ showWireLabels: !state.showWireLabels })),
+
+    setRenumberConfig: (config: WireRenumberConfig) => {
+      const sanitized = sanitizeRenumberConfig(config);
+      set({ renumberConfig: sanitized, isCloudSynced: false });
+      saveToLocalStorage({ renumberConfig: sanitized });
+    },
 
     renumberWires: (optionsOrExcluded: number[] | RenumberOptions = []) => {
       set((state) => {
@@ -823,6 +876,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           ? project.activeSheetId
           : loadedSheets[0].id;
       const activeSheet = loadedSheets.find((s) => s.id === resolvedActiveId) || loadedSheets[0];
+      const loadedRenumberConfig = sanitizeRenumberConfig(project.settings?.renumberConfig);
 
       set({
         projectTitle: project.metadata.title,
@@ -833,6 +887,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         wires: activeSheet.wires || [],
         sheets: loadedSheets,
         activeSheetId: resolvedActiveId,
+        renumberConfig: loadedRenumberConfig,
         selectedNodeIds: new Set(),
         selectedWireIds: new Set(),
         undoStack: [],
@@ -849,6 +904,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
           sheets: loadedSheets,
           activeSheetId: resolvedActiveId,
           currentProjectId: resolvedProjectId,
+          renumberConfig: loadedRenumberConfig,
         },
         true
       );
@@ -865,6 +921,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
         wires: [],
         sheets: emptySheets,
         activeSheetId: "sheet_1",
+        renumberConfig: { ...DEFAULT_RENUMBER_CONFIG, staticSourceLabels: {} },
         selectedNodeIds: new Set(),
         selectedWireIds: new Set(),
         undoStack: [],

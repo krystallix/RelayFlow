@@ -120,7 +120,12 @@ export const CircuitEditor: React.FC<CircuitEditorProps> = ({ viewerProjectId })
                 createdAt: project.created_at,
                 updatedAt: project.updated_at,
               },
-              settings: { gridSize: 30, wireRouting: "orthogonal", theme },
+              settings: {
+                gridSize: 30,
+                wireRouting: "orthogonal",
+                theme,
+                renumberConfig: project.data.settings?.renumberConfig,
+              },
               nodes: project.data.nodes || [],
               wires: project.data.wires || [],
               sheets: project.data.sheets,

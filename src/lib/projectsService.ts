@@ -85,7 +85,8 @@ export const ProjectsService = {
     wires: CircuitWire[],
     existingId?: string | null,
     sheets?: CircuitSheet[],
-    activeSheetId?: string
+    activeSheetId?: string,
+    settings?: Record<string, any>
   ): Promise<CloudProjectRecord> {
     const cleanTitle = (title || "Untitled Circuit").trim();
     let projectId = existingId?.trim() || null;
@@ -141,6 +142,7 @@ export const ProjectsService = {
         nodes,
         wires,
         ...(sheets?.length ? { sheets, activeSheetId } : {}),
+        ...(settings ? { settings } : {}),
       },
       node_count: totalNodes,
       wire_count: totalWires,

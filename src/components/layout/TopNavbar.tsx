@@ -217,7 +217,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         effectiveWires,
         effectiveProjectId,
         effectiveSheets,
-        effectiveActiveSheetId
+        effectiveActiveSheetId,
+        { renumberConfig: storeState.renumberConfig }
       );
       setCloudProjectId(record.id);
       setIsCloudSynced(true);
@@ -313,7 +314,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           effectiveWires,
           null,
           effectiveSheets,
-          effectiveActiveSheetId
+          effectiveActiveSheetId,
+          { renumberConfig: storeState.renumberConfig }
         );
         setCloudProjectId(record.id);
         setIsCloudSynced(true);
@@ -367,7 +369,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           effectiveWires,
           effectiveProjectId,
           effectiveSheets,
-          effectiveActiveSheetId
+          effectiveActiveSheetId,
+          { renumberConfig: storeState.renumberConfig }
         );
         setCloudProjectId(record.id);
         setIsCloudSynced(true);
@@ -387,7 +390,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           effectiveWires,
           effectiveProjectId,
           effectiveSheets,
-          effectiveActiveSheetId
+          effectiveActiveSheetId,
+          { renumberConfig: storeState.renumberConfig }
         );
         setCloudProjectId(record.id);
         setIsCloudSynced(true);
@@ -435,7 +439,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           createdAt: proj.created_at,
           updatedAt: proj.updated_at,
         } as any,
-        settings: { gridSize: 30, wireRouting: "orthogonal", theme },
+        settings: {
+          gridSize: 30,
+          wireRouting: "orthogonal",
+          theme,
+          renumberConfig: proj.data.settings?.renumberConfig,
+        },
         nodes: proj.data.nodes,
         wires: proj.data.wires,
         sheets: proj.data.sheets,
@@ -497,6 +506,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         gridSize: 30,
         wireRouting: wireRoutingMode,
         theme,
+        renumberConfig: storeState.renumberConfig,
       },
       nodes,
       wires,

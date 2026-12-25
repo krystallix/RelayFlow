@@ -72,6 +72,15 @@ export interface CircuitSheet {
   wires: CircuitWire[];
 }
 
+export interface WireRenumberConfig {
+  excludeInput: string;
+  prioritizeMostUsed: boolean;
+  enableStaticSources: boolean;
+  staticSourceLabels: Partial<
+    Record<"L1" | "L2" | "L3" | "N" | "+DC" | "-DC" | "PE", string>
+  >;
+}
+
 export interface RelayFlowProject {
   format: "relayflow";
   version: "1.0.0";
@@ -86,6 +95,7 @@ export interface RelayFlowProject {
     gridSize: number;
     wireRouting: "orthogonal" | "bezier";
     theme: "dark" | "light";
+    renumberConfig?: WireRenumberConfig;
   };
   nodes: CircuitNode[];
   wires: CircuitWire[];

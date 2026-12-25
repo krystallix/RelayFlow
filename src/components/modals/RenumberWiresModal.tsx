@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useMemo, useEffect, useRef } from "react";
 import { GitCommit } from "lucide-react";
 import { useCircuitStore } from "@/store/useCircuitStore";
 import {
@@ -41,14 +41,12 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
   const locale = useCircuitStore((s) => s.locale);
   const nodes = useCircuitStore((s) => s.nodes);
   const wireCount = useCircuitStore((s) => s.wires.length);
+  const renumberConfig = useCircuitStore((s) => s.renumberConfig);
+  const setRenumberConfig = useCircuitStore((s) => s.setRenumberConfig);
   const renumberWires = useCircuitStore((s) => s.renumberWires);
 
-  const [excludeInput, setExcludeInput] = useState("");
-  const [prioritizeMostUsed, setPrioritizeMostUsed] = useState(false);
-  const [enableStaticSources, setEnableStaticSources] = useState(false);
-  const [staticSourceLabels, setStaticSourceLabels] = useState<
-    Partial<Record<PowerSourceKey, string>>
-  >({});
+  const { excludeInput, prioritizeMostUsed, enableStaticSources, staticSourceLabels } =
+    renumberConfig;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const isId = locale === "id";
@@ -146,10 +144,13 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
   const handleStaticSourceChange = (key: PowerSourceKey, raw: string) => {
     // Allow only non-negative digits (e.g. 0, 1, 2, 24, 100) or empty string
     const cleaned = raw.replace(/[^\d]/g, "");
-    setStaticSourceLabels((prev) => ({
-      ...prev,
-      [key]: cleaned,
-    }));
+    setRenumberConfig({
+      ...renumberConfig,
+      staticSourceLabels: {
+        ...staticSourceLabels,
+        [key]: cleaned,
+      },
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -203,7 +204,12 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
               size="md"
               placeholder={isId ? "Contoh: 6, 9" : "e.g. 6, 9"}
               value={excludeInput}
-              onChange={(e) => setExcludeInput(e.target.value)}
+              onChange={(e) =>
+                setRenumberConfig({
+                  ...renumberConfig,
+                  excludeInput: e.target.value,
+                })
+              }
               className="font-mono"
             />
             <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -229,7 +235,12 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
             </div>
             <Switch
               checked={prioritizeMostUsed}
-              onChange={setPrioritizeMostUsed}
+              onChange={(checked) =>
+                setRenumberConfig({
+                  ...renumberConfig,
+                  prioritizeMostUsed: checked,
+                })
+              }
               label={
                 isId
                   ? "Prioritaskan kabel terbanyak"
@@ -256,7 +267,12 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
                 </div>
                 <Switch
                   checked={enableStaticSources}
-                  onChange={setEnableStaticSources}
+                  onChange={(checked) =>
+                    setRenumberConfig({
+                      ...renumberConfig,
+                      enableStaticSources: checked,
+                    })
+                  }
                   label={
                     isId
                       ? "Nomor statis power source"
