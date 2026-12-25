@@ -258,4 +258,47 @@ describe("WireNetResolver — Industrial Equipotential Wire Numbering", () => {
     expect(WireNetResolver.parseExcludedNumbers("5, 1, 3, 1, 0, -2, abc")).toEqual([1, 3, 5]);
     expect(WireNetResolver.parseExcludedNumbers("")).toEqual([]);
   });
+
+  it("should exclude all numbers containing excluded digits (e.g. 6, 9 skips 6, 9, 16, 19, 26, 29, ...)", () => {
+    expect(WireNetResolver.isNumberExcluded(6, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(9, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(16, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(19, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(26, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(29, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(60, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(91, [6, 9])).toBe(true);
+    expect(WireNetResolver.isNumberExcluded(15, [6, 9])).toBe(false);
+    expect(WireNetResolver.isNumberExcluded(20, [6, 9])).toBe(false);
+
+    // Create 18 independent wire nets and renumber excluding [6, 9]
+    const nodes: CircuitNode[] = [];
+    const wires: CircuitWire[] = [];
+    for (let i = 0; i < 18; i++) {
+      const aId = `a${i}`;
+      const bId = `b${i}`;
+      nodes.push(
+        { id: aId, name: "L", category: "loads", componentId: "lamp", position: { x: 100, y: i * 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null },
+        { id: bId, name: "L", category: "loads", componentId: "lamp", position: { x: 200, y: i * 100 }, rotation: 0, frameIndex: 0, tag: null, comment: null }
+      );
+      wires.push({
+        id: `w${i}`,
+        fromNodeId: aId,
+        fromPortId: 0,
+        toNodeId: bId,
+        toPortId: 0,
+        margins: { start: 0, center: 0, end: 0 },
+      });
+    }
+
+    const renumbered = WireNetResolver.renumberAll(wires, nodes, [6, 9]);
+    const labels = renumbered.map((w) => w.label);
+    expect(labels).toEqual([
+      "1", "2", "3", "4", "5",
+      "7", "8",
+      "10", "11", "12", "13", "14", "15",
+      "17", "18",
+      "20", "21", "22",
+    ]);
+  });
 });

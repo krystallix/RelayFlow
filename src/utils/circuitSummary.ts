@@ -1,4 +1,10 @@
-import { CircuitNode } from "@/engine/types";
+import { CircuitNode, CircuitWire } from "@/engine/types";
+import { WireNetResolver } from "@/engine/router/WireNetResolver";
+
+export interface WireLabelCount {
+  label: string;
+  count: number;
+}
 
 export interface SummaryItem {
   type: string;
@@ -485,8 +491,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
           }
         );
       } else {
-        addEntry("Relay Timer", {
-          key: `timer|${subtype}|0|0|0`,
+        addEntry("Coil Only", {
+          key: `coil-only|timer|${subtype}`,
           label: `${subtype} (Coil Only)`,
           description: "No auxiliary contacts",
           tag,
@@ -546,8 +552,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
           }
         );
       } else {
-        addEntry("Relay", {
-          key: `relay|0|0|0|1`,
+        addEntry("Coil Only", {
+          key: "coil-only|relay",
           label: "Relay (Coil Only)",
           description: "Coil only (0 Aux)",
           tag,
@@ -575,8 +581,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
         warning: "Missing Coil",
       });
     } else if (type === "Relay") {
-      addEntry("Relay", {
-        key: "relay|0|0|0|1",
+      addEntry("Coil Only", {
+        key: "coil-only|relay",
         label: "Relay (Coil Only)",
         description: "Coil only (0 Aux)",
         tag: nodeTag,
@@ -585,8 +591,8 @@ export function getDetailedBomGroups(nodes: CircuitNode[]): BomCategoryGroup[] {
       });
     } else if (type === "Relay Timer") {
       const subtype = getTimerSubtypeLabel(n);
-      addEntry("Relay Timer", {
-        key: `timer|${subtype}|0|0|0`,
+      addEntry("Coil Only", {
+        key: `coil-only|timer|${subtype}`,
         label: `${subtype} (Coil Only)`,
         description: "No auxiliary contacts",
         tag: nodeTag,
@@ -665,6 +671,10 @@ export function getDetailedHardwareList(nodes: CircuitNode[]): DetailedHardwareI
         type = "Missing Coil";
         category = "missing-coil";
         contactSummary = [auxDesc, "Missing Coil"].filter(Boolean).join(" · ");
+      } else if (auxCounts.totalContacts === 0) {
+        type = "Coil Only";
+        category = "coils";
+        contactSummary = "Coil Only";
       } else {
         type = "Relay Timer";
         category = "coils";
@@ -674,6 +684,10 @@ export function getDetailedHardwareList(nodes: CircuitNode[]): DetailedHardwareI
         type = "Missing Coil";
         category = "missing-coil";
         contactSummary = [auxDesc, "Missing Coil"].filter(Boolean).join(" · ");
+      } else if (auxCounts.totalContacts === 0) {
+        type = "Coil Only";
+        category = "coils";
+        contactSummary = "Coil Only";
       } else {
         type = "Relay";
         category = "coils";
@@ -779,4 +793,33 @@ export function getDetailedHardwareList(nodes: CircuitNode[]): DetailedHardwareI
   }
 
   return items;
+}
+
+/**
+ * Counts how many wire segments belong to each resolved wire number/label.
+ * Numeric labels are sorted ascending (1, 2, 3, ..., 10), followed by non-numeric labels alphabetically.
+ */
+export function getWireCountsByLabel(
+  wires: CircuitWire[],
+  nodes: CircuitNode[]
+): WireLabelCount[] {
+  if (!wires || wires.length === 0) return [];
+  const netMap = WireNetResolver.resolveWireNets(wires, nodes);
+  const countMap = new Map<string, number>();
+
+  for (const w of wires) {
+    const resolved = netMap.get(w.id)?.label || w.label || "-";
+    countMap.set(resolved, (countMap.get(resolved) || 0) + 1);
+  }
+
+  return Array.from(countMap.entries())
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => {
+      const aIsNum = /^\d+$/.test(a.label);
+      const bIsNum = /^\d+$/.test(b.label);
+      if (aIsNum && bIsNum) return Number(a.label) - Number(b.label);
+      if (aIsNum) return -1;
+      if (bIsNum) return 1;
+      return a.label.localeCompare(b.label);
+    });
 }

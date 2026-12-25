@@ -149,13 +149,19 @@ export class WireNetResolver {
     });
 
     // Helper to find the lowest unused integer >= 1 (Mazhab 2 Gap Recycle)
-    const excludedSet = new Set(
-      excludedNumbers.filter((n) => Number.isInteger(n) && n > 0)
-    );
+    // Excludes any candidate number whose decimal representation contains any excluded number/digit
+    // (e.g., excluding [6, 9] skips 6, 9, 16, 19, 26, 29, 60..69, 90..99, ...)
+    const validExcluded = excludedNumbers.filter((n) => Number.isInteger(n) && n > 0);
     let nextCandidate = 1;
     const getNextAvailableId = (): number => {
-      while (usedNetIds.has(nextCandidate) || excludedSet.has(nextCandidate)) {
+      let guard = 0;
+      while (
+        guard < 100000 &&
+        (usedNetIds.has(nextCandidate) ||
+          this.isNumberExcluded(nextCandidate, validExcluded))
+      ) {
         nextCandidate++;
+        guard++;
       }
       usedNetIds.add(nextCandidate);
       return nextCandidate;
@@ -183,6 +189,22 @@ export class WireNetResolver {
     }
 
     return resultMap;
+  }
+
+  /**
+   * Returns true if `candidate` matches or contains any excluded number/digit.
+   * Example: excludedNumbers = [6, 9] excludes 6, 9, 16, 19, 26, 29, 60..69, 90..99, etc.
+   */
+  static isNumberExcluded(candidate: number, excludedNumbers: number[]): boolean {
+    if (!excludedNumbers || excludedNumbers.length === 0) return false;
+    const candidateStr = String(candidate);
+    for (const ex of excludedNumbers) {
+      if (!Number.isInteger(ex) || ex <= 0) continue;
+      if (candidateStr.includes(String(ex))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

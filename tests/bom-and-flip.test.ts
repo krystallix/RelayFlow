@@ -3,8 +3,9 @@ import { SimulationEngine } from "../src/engine/SimulationEngine";
 import {
   getDetailedBomGroups,
   getCircuitComponentSummary,
+  getWireCountsByLabel,
 } from "../src/utils/circuitSummary";
-import { CircuitNode } from "../src/engine/types";
+import { CircuitNode, CircuitWire } from "../src/engine/types";
 
 function makeNode(partial: Partial<CircuitNode> & { id: string; componentId: string; category: string; name: string }): CircuitNode {
   return {
@@ -220,5 +221,48 @@ describe("BOM Calculation & Detailed Relay / Contactor Breakdown", () => {
     expect(missingRelay.quantity).toBe(1);
     expect(missingRelay.subVariants?.[0].tags).toEqual(["K99"]);
     expect(missingRelay.subVariants?.[0].warning).toBe("Missing Coil");
+  });
+
+  it("moves standalone Coil Only (Relay & Timer coils without contacts) into Coil Only category", () => {
+    const nodes: CircuitNode[] = [
+      makeNode({ id: "c1", componentId: "coil", category: "coils", name: "Coil", tag: "K1" }),
+      makeNode({ id: "c2", componentId: "coilDelayOn", category: "coils", name: "On-Delay Relay Coil", tag: "KT1" }),
+      makeNode({ id: "c3", componentId: "coil", category: "coils", name: "Coil", tag: null }),
+    ];
+
+    const groups = getDetailedBomGroups(nodes);
+    const coilOnlyGroup = groups.find((g) => g.type === "Coil Only");
+    const relayGroup = groups.find((g) => g.type === "Relay");
+    const timerGroup = groups.find((g) => g.type === "Relay Timer");
+
+    expect(relayGroup).toBeUndefined();
+    expect(timerGroup).toBeUndefined();
+    expect(coilOnlyGroup).toBeDefined();
+    expect(coilOnlyGroup!.total).toBe(3);
+  });
+
+  it("counts total wires per wire number/label sorted numerically then alphabetically", () => {
+    const nodes: CircuitNode[] = [
+      makeNode({ id: "n1", componentId: "lamp", category: "loads", name: "Lamp", position: { x: 0, y: 0 } }),
+      makeNode({ id: "n2", componentId: "lamp", category: "loads", name: "Lamp", position: { x: 100, y: 0 } }),
+      makeNode({ id: "n3", componentId: "lamp", category: "loads", name: "Lamp", position: { x: 200, y: 0 } }),
+      makeNode({ id: "n4", componentId: "lamp", category: "loads", name: "Lamp", position: { x: 0, y: 200 } }),
+      makeNode({ id: "n5", componentId: "lamp", category: "loads", name: "Lamp", position: { x: 100, y: 200 } }),
+    ];
+
+    const wires: CircuitWire[] = [
+      { id: "w1", fromNodeId: "n1", fromPortId: 0, toNodeId: "n2", toPortId: 0, label: "1", margins: { start: 0, center: 0, end: 0 } },
+      { id: "w2", fromNodeId: "n2", fromPortId: 0, toNodeId: "n3", toPortId: 0, label: "1", margins: { start: 0, center: 0, end: 0 } },
+      { id: "w3", fromNodeId: "n4", fromPortId: 0, toNodeId: "n5", toPortId: 0, label: "10", margins: { start: 0, center: 0, end: 0 } },
+      { id: "w4", fromNodeId: "n1", fromPortId: 1, toNodeId: "n4", toPortId: 1, label: "2", margins: { start: 0, center: 0, end: 0 } },
+      { id: "w5", fromNodeId: "n3", fromPortId: 1, toNodeId: "n5", toPortId: 1, label: "L1", margins: { start: 0, center: 0, end: 0 } },
+    ];
+
+    expect(getWireCountsByLabel(wires, nodes)).toEqual([
+      { label: "1", count: 2 },
+      { label: "2", count: 1 },
+      { label: "10", count: 1 },
+      { label: "L1", count: 1 },
+    ]);
   });
 });

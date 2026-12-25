@@ -48,12 +48,27 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
   );
 
   const firstStartNumber = useMemo(() => {
-    const excludedSet = new Set(excludedNumbers);
     let candidate = 1;
-    while (excludedSet.has(candidate)) {
+    let guard = 0;
+    while (
+      guard < 10000 &&
+      WireNetResolver.isNumberExcluded(candidate, excludedNumbers)
+    ) {
       candidate++;
+      guard++;
     }
     return candidate;
+  }, [excludedNumbers]);
+
+  const excludedPreview = useMemo(() => {
+    if (excludedNumbers.length === 0) return [];
+    const sample: number[] = [];
+    for (let n = 1; n <= 99 && sample.length < 6; n++) {
+      if (WireNetResolver.isNumberExcluded(n, excludedNumbers)) {
+        sample.push(n);
+      }
+    }
+    return sample;
   }, [excludedNumbers]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -88,14 +103,15 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
               id="exclude-wire-numbers"
               type="text"
               size="md"
+              placeholder={isId ? "Contoh: 6, 9" : "e.g. 6, 9"}
               value={excludeInput}
               onChange={(e) => setExcludeInput(e.target.value)}
               className="font-mono"
             />
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {isId
-                ? "Masukkan nomor yang ingin dilewati, dipisahkan koma."
-                : "Enter label numbers to skip, separated by commas."}
+                ? "Masukkan angka yang ingin dilewati (pisah koma). Semua nomor yang mengandung angka tersebut akan dilewati (mis. 6, 9 → melewati 6, 9, 16, 19, 26, 29, dst.)."
+                : "Enter digits/numbers to skip (comma-separated). Any number containing them will be skipped (e.g. 6, 9 → skips 6, 9, 16, 19, 26, 29, ...)."}
             </p>
           </div>
 
@@ -110,10 +126,12 @@ export const RenumberWiresModal: React.FC<RenumberWiresModalProps> = ({
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">
-                {isId ? "Array pengecualian" : "Excluded array"}
+                {isId ? "Nomor dilewati" : "Skipped numbers"}
               </span>
               <span className="font-mono text-[11px] text-foreground truncate max-w-[220px]">
-                [{excludedNumbers.join(", ")}]
+                {excludedPreview.length > 0
+                  ? `${excludedPreview.join(", ")}, ...`
+                  : "—"}
               </span>
             </div>
           </div>

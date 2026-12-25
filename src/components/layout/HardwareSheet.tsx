@@ -5,6 +5,7 @@ import { useCircuitStore } from "@/store/useCircuitStore";
 import {
   getDetailedBomGroups,
   getDetailedHardwareList,
+  getWireCountsByLabel,
 } from "@/utils/circuitSummary";
 import { BomExporter } from "@/engine/export/BomExporter";
 import {
@@ -15,6 +16,7 @@ import {
   Search,
   Activity,
   FileSpreadsheet,
+  GitCommit,
   Lightbulb,
   ChevronRight,
   ChevronDown,
@@ -43,15 +45,16 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
   const projectTitle = useCircuitStore((s) => s.projectTitle);
   const locale = useCircuitStore((s) => s.locale);
 
-  const [activeTab, setActiveTab] = useState<"telemetry" | "bom">("telemetry");
+  const [activeTab, setActiveTab] = useState<"telemetry" | "bom" | "wires">("telemetry");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedBom, setCopiedBom] = useState(false);
-  const [collapsedBomTypes, setCollapsedBomTypes] = useState<Set<string>>(() => new Set());
-  const [collapsedBomSubCategories, setCollapsedBomSubCategories] = useState<Set<string>>(() => new Set());
+  const [copiedWires, setCopiedWires] = useState(false);
+  const [expandedBomTypes, setExpandedBomTypes] = useState<Set<string>>(() => new Set());
+  const [expandedBomSubCategories, setExpandedBomSubCategories] = useState<Set<string>>(() => new Set());
   const [expandedTelemetryCategories, setExpandedTelemetryCategories] = useState<Set<string>>(() => new Set());
 
   const toggleBomType = (type: string) => {
-    setCollapsedBomTypes((prev) => {
+    setExpandedBomTypes((prev) => {
       const next = new Set(prev);
       if (next.has(type)) next.delete(type);
       else next.add(type);
@@ -60,7 +63,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
   };
 
   const toggleBomSubCategory = (key: string) => {
-    setCollapsedBomSubCategories((prev) => {
+    setExpandedBomSubCategories((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
       else next.add(key);
@@ -126,6 +129,20 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
     return BomExporter.generateBomSummary(nodes, wires);
   }, [nodes, wires, isHardwareSheetOpen]);
 
+  // Wire counts grouped by wire number/label (for Wires tab)
+  const wireCounts = useMemo(() => {
+    if (!isHardwareSheetOpen) return [];
+    return getWireCountsByLabel(wires, nodes);
+  }, [wires, nodes, isHardwareSheetOpen]);
+
+  const handleCopyWireCounts = () => {
+    const header = locale === "id" ? "Nomor Kabel\tJumlah" : "Wire Number\tTotal";
+    const rows = wireCounts.map((w) => `${w.label}\t${w.count}`);
+    navigator.clipboard.writeText([header, ...rows].join("\n"));
+    setCopiedWires(true);
+    setTimeout(() => setCopiedWires(false), 2000);
+  };
+
   // Copy BOM as TSV table (Directly pastable into Excel / Google Sheets)
   const handleCopyBom = () => {
     if (!bomSummary) return;
@@ -169,16 +186,20 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
       <div className="px-5 pt-3 pb-2 shrink-0">
         <Tabs
           value={activeTab}
-          onValueChange={(v) => setActiveTab(v as "telemetry" | "bom")}
+          onValueChange={(v) => setActiveTab(v as "telemetry" | "bom" | "wires")}
         >
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="telemetry" className="gap-1.5">
               <Activity className="w-3.5 h-3.5" />
               <span>{locale === "id" ? "Telemetri" : "Telemetry"}</span>
             </TabsTrigger>
             <TabsTrigger value="bom" className="gap-1.5">
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>{locale === "id" ? "Ringkasan BOM" : "BOM Summary"}</span>
+              <span>BOM</span>
+            </TabsTrigger>
+            <TabsTrigger value="wires" className="gap-1.5">
+              <GitCommit className="w-3.5 h-3.5" />
+              <span>{locale === "id" ? "Kabel" : "Wires"}</span>
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -309,7 +330,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
             )}
           </div>
         </div>
-      ) : (
+      ) : activeTab === "bom" ? (
         /* Bill of Materials (BOM) Tab */
         <div className="flex-1 flex flex-col min-h-0 px-5 py-3">
           {/* Actions Bar */}
@@ -351,7 +372,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
               <div className="divide-y divide-zinc-100 dark:divide-white/10">
                 {bomGroups.map((group) => {
                   const hasVariants = group.variants.length > 0;
-                  const isExpanded = hasVariants && !collapsedBomTypes.has(group.type);
+                  const isExpanded = hasVariants && expandedBomTypes.has(group.type);
                   const shouldStick = isExpanded && (group.total >= 4 || group.variants.length >= 3);
 
                   return (
@@ -393,7 +414,7 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
                         <div className="mt-0.5 mb-1.5 ml-4 pl-2.5 border-l border-border space-y-1.5">
                           {group.variants.map((variant) => {
                             const hasSubVariants = Boolean(variant.subVariants && variant.subVariants.length > 0);
-                            const isSubExpanded = hasSubVariants && !collapsedBomSubCategories.has(variant.key);
+                            const isSubExpanded = hasSubVariants && expandedBomSubCategories.has(variant.key);
 
                             if (hasSubVariants && variant.subVariants) {
                               return (
@@ -559,6 +580,83 @@ export const HardwareSheet: React.FC<HardwareSheetProps> = React.memo(({ onLocat
             <div className="flex items-center justify-between pt-1.5 border-t border-zinc-200/70 dark:border-white/10">
               <span className="text-zinc-600 dark:text-zinc-400 font-medium">
                 {locale === "id" ? "Jumlah Kawat (Wire)" : "Total Wires"}
+              </span>
+              <strong className="font-mono text-zinc-950 dark:text-zinc-200 font-bold">
+                {wires.length}
+              </strong>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Wire Count per Number Tab */
+        <div className="flex-1 flex flex-col min-h-0 px-5 py-3">
+          {/* Actions Bar */}
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-zinc-100 dark:border-white/10 shrink-0">
+            <span className="text-xs text-zinc-500 font-mono">
+              {wireCounts.length} {locale === "id" ? "nomor kabel" : "wire numbers"}
+            </span>
+
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={handleCopyWireCounts}
+              disabled={wireCounts.length === 0}
+              title={locale === "id" ? "Salin daftar nomor kabel" : "Copy wire number counts"}
+            >
+              {copiedWires ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedWires ? "Copied" : "Copy"}</span>
+            </Button>
+          </div>
+
+          {/* Wire Number Counts List */}
+          <div className="flex-1 overflow-y-auto text-xs -mx-5 px-5">
+            {wireCounts.length === 0 ? (
+              <div className="py-12 text-center text-xs text-zinc-400">
+                {locale === "id" ? "Tidak ada kabel di kanvas" : "No wires on canvas"}
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100 dark:divide-white/10">
+                {wireCounts.map((item) => {
+                  const isNumeric = /^\d+$/.test(item.label);
+                  return (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between py-2.5 px-2 -mx-2 rounded-md hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-zinc-100 dark:bg-white/10 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-white/15 shrink-0">
+                          {isNumeric ? `#${item.label}` : item.label}
+                        </span>
+                        <span className="text-zinc-500 dark:text-zinc-400 truncate">
+                          {locale === "id" ? `Kabel nomor ${item.label}` : `Wire ${item.label}`}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 font-mono shrink-0 ml-2">
+                        <span className="text-zinc-400">:</span>
+                        <strong className="text-zinc-950 dark:text-zinc-100 font-bold tabular-nums">
+                          {item.count}
+                        </strong>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Footer Card */}
+          <div className="mt-3 p-3 rounded-lg border border-zinc-200 dark:border-white/15 bg-zinc-50 dark:bg-white/5 text-xs space-y-1.5 shrink-0">
+            <div className="flex items-center justify-between">
+              <span className="text-zinc-600 dark:text-zinc-400 font-medium">
+                {locale === "id" ? "Total Nomor Kabel" : "Distinct Wire Numbers"}
+              </span>
+              <strong className="font-mono text-zinc-950 dark:text-zinc-200 font-bold">
+                {wireCounts.length}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between pt-1.5 border-t border-zinc-200/70 dark:border-white/10">
+              <span className="text-zinc-600 dark:text-zinc-400 font-medium">
+                {locale === "id" ? "Total Kabel (Wire)" : "Total Wires"}
               </span>
               <strong className="font-mono text-zinc-950 dark:text-zinc-200 font-bold">
                 {wires.length}
