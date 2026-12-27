@@ -2061,7 +2061,11 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
 
     startSimulation: () => {
       const state = get();
-      const simRes = SimulationEngine.step(state.nodes, state.wires);
+      const freshNodes = state.nodes.map((n) => ({
+        ...n,
+        timerElapsed: 0,
+      }));
+      const simRes = SimulationEngine.step(freshNodes, state.wires);
       set({
         isSimulating: !simRes.shortCircuit,
         nodes: simRes.nodes,
@@ -2137,43 +2141,92 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
       set((state) => {
         if (!state.isSimulating) return {};
 
+        const advanceElapsed = (
+          tType: string,
+          energized: boolean,
+          currentElapsed: number,
+          presetOn: number,
+          presetOff: number
+        ): number => {
+          if (tType === "delayOff") {
+            return energized ? presetOff : Math.max(0, currentElapsed - deltaSeconds);
+          }
+          if (tType === "delayOnOff") {
+            if (energized) return Math.min(presetOn, currentElapsed + deltaSeconds);
+            if (currentElapsed > 0) {
+              const rate = presetOff > 0 ? presetOn / presetOff : 1;
+              return Math.max(0, currentElapsed - deltaSeconds * rate);
+            }
+            return 0;
+          }
+          if (tType === "flash") {
+            return energized ? currentElapsed + deltaSeconds : 0;
+          }
+          // Default: delayOn
+          return energized ? Math.min(presetOn, currentElapsed + deltaSeconds) : 0;
+        };
+
         let hasTimerChange = false;
         const updatedNodes = state.nodes.map((node) => {
           const comp = catalog[node.componentId];
-          const isTimerCoil =
+          if (!comp) return node;
+
+          const isTimerNode =
             node.componentId.includes("Delay") ||
-            comp?.tagType === "timerCoils" ||
-            comp?.timerType !== undefined;
+            comp.tagType === "timerCoils" ||
+            comp.timerType !== undefined;
 
-          if (!isTimerCoil) return node;
+          if (!isTimerNode) return node;
 
-          const tType = comp?.timerType || (node.componentId.includes("DelayOn") ? "delayOn" : "delayOff");
-          const preset = (tType === "delayOn" ? node.valueTimeOn : node.valueTimeOff) ?? 3;
-          let elapsed = node.timerElapsed ?? 0;
+          const tType = comp.timerType || (node.componentId.includes("DelayOn") ? "delayOn" : "delayOff");
+          const presetOn = node.valueTimeOn ?? 3;
+          const presetOff = node.valueTimeOff ?? 3;
+          const currentElapsed = node.timerElapsed ?? 0;
 
-          if (node.isEnergized) {
-            if (elapsed < preset) {
-              elapsed = Math.min(preset, elapsed + deltaSeconds);
-              hasTimerChange = true;
-            }
-          } else {
-            // De-energized
-            if (tType === "delayOff") {
-              if (elapsed > 0) {
-                elapsed = Math.max(0, elapsed - deltaSeconds);
-                hasTimerChange = true;
-              }
+          let nextElapsed = currentElapsed;
+
+          if (comp.type === "coil") {
+            nextElapsed = advanceElapsed(
+              tType,
+              Boolean(node.isEnergized),
+              currentElapsed,
+              presetOn,
+              presetOff
+            );
+          } else if (comp.type === "relayContact") {
+            // Delay contact paired with a non-timer coil drives its own delay timer
+            const drivingCoil = node.tag
+              ? state.nodes.find((c) => {
+                  if (!c.tag || c.tag !== node.tag) return false;
+                  const cComp = catalog[c.componentId];
+                  return cComp?.type === "coil";
+                })
+              : undefined;
+            const drivingComp = drivingCoil ? catalog[drivingCoil.componentId] : undefined;
+            const drivingIsTimerCoil = Boolean(
+              drivingCoil &&
+                drivingComp &&
+                (drivingCoil.componentId.includes("Delay") ||
+                  drivingComp.tagType === "timerCoils" ||
+                  drivingComp.timerType !== undefined)
+            );
+
+            if (drivingCoil && !drivingIsTimerCoil) {
+              nextElapsed = advanceElapsed(
+                tType,
+                Boolean(drivingCoil.isEnergized),
+                currentElapsed,
+                presetOn,
+                presetOff
+              );
             } else {
-              // DelayOn resets immediately when de-energized
-              if (elapsed > 0) {
-                elapsed = 0;
-                hasTimerChange = true;
-              }
+              nextElapsed = 0;
             }
           }
 
-          if (elapsed !== node.timerElapsed) {
-            return { ...node, timerElapsed: elapsed };
+          if (nextElapsed !== currentElapsed) {
+            hasTimerChange = true;
+            return { ...node, timerElapsed: nextElapsed };
           }
           return node;
         });
@@ -2444,7 +2497,15 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => {
 
     stepSimulation: () => {
       const state = get();
-      const simRes = SimulationEngine.step(state.nodes, state.wires);
+      if (state.isSimulating) {
+        const prevNodes = state.nodes;
+        get().tickTimerSimulation(0.5 * state.simulationSpeed);
+        if (get().nodes !== prevNodes) {
+          return;
+        }
+      }
+      const currentState = get();
+      const simRes = SimulationEngine.step(currentState.nodes, currentState.wires);
       set({
         nodes: simRes.nodes,
         wires: simRes.wires,

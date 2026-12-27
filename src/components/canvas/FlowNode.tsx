@@ -540,7 +540,7 @@ export const FlowNode: React.FC<FlowNodeProps> = React.memo(({
           {isTimer && (
             <div
               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border mt-0.5 shadow-xs ${
-                node.isEnergized
+                node.isEnergized || (node.timerElapsed !== undefined && node.timerElapsed > 0)
                   ? "bg-amber-500 text-black border-amber-400 animate-pulse"
                   : isDark
                   ? "bg-zinc-800 text-zinc-300 border-zinc-700"

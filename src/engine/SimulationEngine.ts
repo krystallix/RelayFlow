@@ -358,21 +358,41 @@ export class SimulationEngine {
           comp.tagType === "timerCoils" ||
           comp.timerType !== undefined;
 
-        // An On-Delay timer contacts only activate when timer completes (frameIndex 1)
-        // If it's a normal coil, contacts follow coil isEnergized immediately
-        let contactsShouldActuate = energized;
-        if (isTimerCoil) {
-          const tType = comp.timerType || (node.componentId.includes("DelayOn") ? "delayOn" : "delayOff");
+        const getTimerType = (n: CircuitNode, c: (typeof catalog)[string]) =>
+          c.timerType || (n.componentId.includes("DelayOn") ? "delayOn" : "delayOff");
+
+        const evaluateTimer = (
+          tType: string,
+          isOn: boolean,
+          elapsed: number,
+          presetOn: number
+        ): boolean => {
           if (tType === "delayOn") {
-            const preset = node.valueTimeOn ?? 3;
-            const elapsed = node.timerElapsed ?? 0;
-            contactsShouldActuate = energized && elapsed >= preset;
-          } else if (tType === "delayOff") {
-            const preset = node.valueTimeOff ?? 3;
-            const elapsed = node.timerElapsed ?? 0;
-            contactsShouldActuate = energized || (elapsed > 0 && elapsed < preset);
+            return isOn && elapsed >= presetOn;
           }
-        }
+          if (tType === "delayOff") {
+            return isOn || elapsed > 0;
+          }
+          if (tType === "delayOnOff") {
+            return isOn ? elapsed >= presetOn : elapsed > 0;
+          }
+          if (tType === "flash") {
+            return isOn && Math.floor(elapsed / Math.max(0.1, presetOn)) % 2 === 1;
+          }
+          return isOn;
+        };
+
+        // An On-Delay timer coil only activates contacts when timer completes.
+        // A standard coil activates instantaneous contacts immediately, while
+        // delay contacts sharing its tag evaluate their own delay timer.
+        const contactsShouldActuate = isTimerCoil
+          ? evaluateTimer(
+              getTimerType(node, comp),
+              energized,
+              node.timerElapsed ?? 0,
+              node.valueTimeOn ?? 3
+            )
+          : energized;
 
         // Update all coupled contacts sharing the same tag
         if (node.tag) {
@@ -381,7 +401,24 @@ export class SimulationEngine {
               const otherComp = catalog[otherNode.componentId];
               if (!otherComp) continue;
 
-              const newFrame = contactsShouldActuate ? 1 : 0;
+              const otherIsDelayContact =
+                otherComp.type === "relayContact" &&
+                (otherNode.componentId.includes("Delay") ||
+                  otherComp.timerType === "delayOn" ||
+                  otherComp.timerType === "delayOff" ||
+                  otherComp.timerType === "delayOnOff");
+
+              const shouldActuateContact =
+                !isTimerCoil && otherIsDelayContact
+                  ? evaluateTimer(
+                      getTimerType(otherNode, otherComp),
+                      energized,
+                      otherNode.timerElapsed ?? 0,
+                      otherNode.valueTimeOn ?? 3
+                    )
+                  : contactsShouldActuate;
+
+              const newFrame = shouldActuateContact ? 1 : 0;
               if (otherNode.frameIndex !== newFrame) {
                 otherNode.frameIndex = newFrame;
                 outerChanged = true;

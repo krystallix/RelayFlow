@@ -936,5 +936,231 @@ describe("SimulationEngine Logic", () => {
       expect(resDC_CCW.nodes.find((n) => n.id === "m-dc")?.isEnergized).toBe(true);
       expect(resDC_CCW.nodes.find((n) => n.id === "m-dc")?.motorDirection).toBe("ccw");
     });
+
+    it("should NOT immediately actuate a delay contact (contactNODelayOn) when sharing a tag with a standard coil", () => {
+      const srcPlus: CircuitNode = {
+        id: "src+",
+        componentId: "sourcePlus",
+        name: "+24V",
+        category: "sources",
+        tag: null,
+        comment: null,
+        position: { x: 0, y: 0 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const srcMinus: CircuitNode = {
+        id: "src-",
+        componentId: "sourceNegative",
+        name: "-24V",
+        category: "sources",
+        tag: null,
+        comment: null,
+        position: { x: 0, y: 200 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const standardCoil: CircuitNode = {
+        id: "k1",
+        componentId: "coil",
+        name: "Coil",
+        category: "coils",
+        tag: "K1",
+        comment: null,
+        position: { x: 100, y: 100 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const instantContact: CircuitNode = {
+        id: "c-inst",
+        componentId: "contactNO",
+        name: "Contact NO",
+        category: "auxiliaries",
+        tag: "K1",
+        comment: null,
+        position: { x: 200, y: 100 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const delayOnContact: CircuitNode = {
+        id: "c-delay",
+        componentId: "contactNODelayOn",
+        name: "On-Delay Contact NO",
+        category: "auxiliaries",
+        tag: "K1",
+        comment: null,
+        position: { x: 300, y: 100 },
+        rotation: 0,
+        frameIndex: 0,
+        valueTimeOn: 3,
+        timerElapsed: 0,
+      };
+      const wires: CircuitWire[] = [
+        { id: "w1", fromNodeId: "src+", fromPortId: 0, toNodeId: "k1", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+        { id: "w2", fromNodeId: "k1", fromPortId: 1, toNodeId: "src-", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      ];
+
+      // Before timer finishes (timerElapsed = 0 < 3): instantaneous contact closes, delay contact MUST stay open
+      const step0 = SimulationEngine.step([srcPlus, srcMinus, standardCoil, instantContact, delayOnContact], wires);
+      expect(step0.nodes.find((n) => n.id === "k1")?.isEnergized).toBe(true);
+      expect(step0.nodes.find((n) => n.id === "c-inst")?.frameIndex).toBe(1);
+      expect(step0.nodes.find((n) => n.id === "c-delay")?.frameIndex).toBe(0);
+
+      // Once delay contact timerElapsed reaches preset (3s): delay contact closes
+      const nodesAt3s = step0.nodes.map((n) => (n.id === "c-delay" ? { ...n, timerElapsed: 3 } : n));
+      const step3s = SimulationEngine.step(nodesAt3s, wires);
+      expect(step3s.nodes.find((n) => n.id === "c-delay")?.frameIndex).toBe(1);
+    });
+
+    it("should wait for valueTimeOn on coilDelayOnOff before actuating coupled contacts", () => {
+      const srcPlus: CircuitNode = {
+        id: "src+",
+        componentId: "sourcePlus",
+        name: "+24V",
+        category: "sources",
+        tag: null,
+        comment: null,
+        position: { x: 0, y: 0 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const srcMinus: CircuitNode = {
+        id: "src-",
+        componentId: "sourceNegative",
+        name: "-24V",
+        category: "sources",
+        tag: null,
+        comment: null,
+        position: { x: 0, y: 200 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const timerCoil: CircuitNode = {
+        id: "kt1",
+        componentId: "coilDelayOnOff",
+        name: "On-Off-Delay Relay Coil",
+        category: "coils",
+        tag: "KT1",
+        comment: null,
+        position: { x: 100, y: 100 },
+        rotation: 0,
+        frameIndex: 0,
+        valueTimeOn: 3,
+        valueTimeOff: 3,
+        timerElapsed: 0,
+      };
+      const contact: CircuitNode = {
+        id: "c1",
+        componentId: "contactNO",
+        name: "Contact NO",
+        category: "auxiliaries",
+        tag: "KT1",
+        comment: null,
+        position: { x: 200, y: 100 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const wires: CircuitWire[] = [
+        { id: "w1", fromNodeId: "src+", fromPortId: 0, toNodeId: "kt1", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+        { id: "w2", fromNodeId: "kt1", fromPortId: 1, toNodeId: "src-", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      ];
+
+      const step0 = SimulationEngine.step([srcPlus, srcMinus, timerCoil, contact], wires);
+      expect(step0.nodes.find((n) => n.id === "kt1")?.isEnergized).toBe(true);
+      expect(step0.nodes.find((n) => n.id === "c1")?.frameIndex).toBe(0);
+
+      const nodesAt3s = step0.nodes.map((n) => (n.id === "kt1" ? { ...n, timerElapsed: 3 } : n));
+      const step3s = SimulationEngine.step(nodesAt3s, wires);
+      expect(step3s.nodes.find((n) => n.id === "c1")?.frameIndex).toBe(1);
+    });
+
+    it("should advance delay contact timer via useCircuitStore tickTimerSimulation, stepSimulation, and cycleSimulationSpeed", async () => {
+      const { useCircuitStore } = await import("../src/store/useCircuitStore");
+      const srcPlus: CircuitNode = {
+        id: "src+",
+        componentId: "sourcePlus",
+        name: "+24V",
+        category: "sources",
+        tag: null,
+        comment: null,
+        position: { x: 0, y: 0 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const srcMinus: CircuitNode = {
+        id: "src-",
+        componentId: "sourceNegative",
+        name: "-24V",
+        category: "sources",
+        tag: null,
+        comment: null,
+        position: { x: 0, y: 200 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const standardCoil: CircuitNode = {
+        id: "k1",
+        componentId: "coil",
+        name: "Coil",
+        category: "coils",
+        tag: "K1",
+        comment: null,
+        position: { x: 100, y: 100 },
+        rotation: 0,
+        frameIndex: 0,
+      };
+      const delayOnContact: CircuitNode = {
+        id: "c-delay",
+        componentId: "contactNODelayOn",
+        name: "On-Delay Contact NO",
+        category: "auxiliaries",
+        tag: "K1",
+        comment: null,
+        position: { x: 200, y: 100 },
+        rotation: 0,
+        frameIndex: 0,
+        valueTimeOn: 2,
+      };
+      const wires: CircuitWire[] = [
+        { id: "w1", fromNodeId: "src+", fromPortId: 0, toNodeId: "k1", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+        { id: "w2", fromNodeId: "k1", fromPortId: 1, toNodeId: "src-", toPortId: 0, margins: { start: 0, center: 0, end: 0 } },
+      ];
+
+      useCircuitStore.setState({
+        nodes: [srcPlus, srcMinus, standardCoil, delayOnContact],
+        wires,
+        isSimulating: false,
+        simulationSpeed: 1,
+      });
+
+      // 1. Start simulation: coil energizes immediately, contactNODelayOn stays open (frameIndex 0)
+      useCircuitStore.getState().startSimulation();
+      let state = useCircuitStore.getState();
+      expect(state.isSimulating).toBe(true);
+      expect(state.nodes.find((n) => n.id === "k1")?.isEnergized).toBe(true);
+      expect(state.nodes.find((n) => n.id === "c-delay")?.frameIndex).toBe(0);
+
+      // 2. Step simulation (Next Tick): advances timer by 0.5s, still < 2s -> stays open
+      useCircuitStore.getState().stepSimulation();
+      state = useCircuitStore.getState();
+      expect(state.nodes.find((n) => n.id === "c-delay")?.timerElapsed).toBeCloseTo(0.5, 5);
+      expect(state.nodes.find((n) => n.id === "c-delay")?.frameIndex).toBe(0);
+
+      // 3. Cycle speed (Fast Forward -> 2x) and step again -> +1.0s (total 1.5s), still < 2s
+      useCircuitStore.getState().cycleSimulationSpeed();
+      expect(useCircuitStore.getState().simulationSpeed).toBe(2);
+      useCircuitStore.getState().stepSimulation();
+      state = useCircuitStore.getState();
+      expect(state.nodes.find((n) => n.id === "c-delay")?.timerElapsed).toBeCloseTo(1.5, 5);
+      expect(state.nodes.find((n) => n.id === "c-delay")?.frameIndex).toBe(0);
+
+      // 4. One more step (+1.0s -> clamped to 2.0s) -> contactNODelayOn closes (frameIndex 1)!
+      useCircuitStore.getState().stepSimulation();
+      state = useCircuitStore.getState();
+      expect(state.nodes.find((n) => n.id === "c-delay")?.timerElapsed).toBeCloseTo(2.0, 5);
+      expect(state.nodes.find((n) => n.id === "c-delay")?.frameIndex).toBe(1);
+
+      useCircuitStore.getState().stopSimulation();
+    });
   });
 });
